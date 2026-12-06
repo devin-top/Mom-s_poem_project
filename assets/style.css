@@ -69,3 +69,4 @@ main h2[id^=g]{line-height:1.2;margin-top:44px}
 nav a{white-space:nowrap}
 @media(max-width:820px){nav{flex-wrap:wrap}nav a{padding:8px 12px}nav{margin-left:-12px}}
 button.btn{cursor:pointer;font-family:var(--body)}
+[hidden]{display:none!important}
