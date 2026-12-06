@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
+import html, json, pathlib, re, shutil
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC, OUT = ROOT / 'content', ROOT / '_site'
+AUTHOR = 'Татьяна Давыдова'
+MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
+# подпись и оттенок карточки раздела
+BOOK_META = {
+    '4': ('духовная лирика', 'gold'), '8': ('весна', 'spring'), '14': ('лето', 'summer'),
+    '15': ('осень', 'autumn'), '2': ('зима', 'winter'), '1': ('о любви', 'rose'),
+    '5': ('гражданская лирика', ''), '18': ('гражданская лирика', ''), '12': ('родные места', 'summer'),
+    '10': ('размышления', ''), '7': ('детям', 'spring'), '11': ('светлое', 'gold'), '9': ('память', ''),
+    '6': ('о стихах', ''), '16': ('о стихах', ''), '27': ('с улыбкой', ''), '3': ('портреты', ''),
+    '17': ('загадочное', ''), '21': ('разное', ''), '22': ('ранние стихи', ''), '20': ('игра слов', ''),
+    '26': ('проза', 'gold'), '23': ('проза', ''), '25': ('проза', 'gold'), '0': ('новое и разное', ''),
+}
+ORDER = ['4', '8', '14', '15', '2', '1', '12', '5', '18', '10', '11', '9', '7', '6', '16', '3', '27', '17', '22', '21', '20', '0', '26', '25', '23']
+# порядок и названия групп на странице «Песни»
+SONG_SECTIONS = [
+    ('Песни на мои стихи', 'Песни на стихи Татьяны Давыдовой'),
+    ('Песни на мои стихи в исполнении Ирины Алексеевой', 'Исполняет Ирина Алексеева'),
+    ('Песни на мои стихи в исполнении Александра Речкина', 'Исполняет Александр Речкин'),
+    ('Песни на мои стихи в исполнении Сергея Морозова', 'Исполняет Сергей Морозов'),
+    ('Песни на мои стихи в исполнении Владимира Зачепы', 'Исполняет Владимир Зачепа'),
+    ('Видео к песням на мои стихи', 'Видео'),
+    ('Декламация', 'Декламация'),
+    ('С душою от сердца', 'Стихи под музыку'),
+]
+e = html.escape
+
+
+def load():
+    poems = {}
+    for f in (SRC / 'poems').glob('*.md'):
+        _, head, body = f.read_text(encoding='utf-8').split('---\n', 2)
+        p = {k: json.loads(v) for k, v in (l.split(': ', 1) for l in head.strip().split('\n'))}
+        p['text'] = body.strip('\n')
+        poems[p['id']] = p
+    books = json.loads((SRC / 'books.json').read_text(encoding='utf-8'))
+    for b in books:
+        b['poems'] = [poems[i] for i in b['poems'] if i in poems]
+        b['kicker'], b['tint'] = BOOK_META.get(b['id'], ('', ''))
+        b['title'] = b['title'].replace(' - проза', '').replace(' гр. л.', '')
+    books = [b for b in books if b['poems']]
+    books.sort(key=lambda b: ORDER.index(b['id']) if b['id'] in ORDER else 99)
+    return poems, books
+
+
+def load_songs():
+    songs = []
+    for f in sorted((SRC / 'songs').glob('*.md')):
+        _, head, body = f.read_text(encoding='utf-8').split('---\n', 2)
+        p = {k: json.loads(v) for k, v in (l.split(': ', 1) for l in head.strip().split('\n'))}
+        p['text'] = body.strip('\n')
+        p['local'] = (ROOT / 'media' / 'audio' / f'{p["id"]}.mp3').exists()
+        songs.append(p)
+    return sorted(songs, key=lambda p: p['date'], reverse=True)
+
+
+def song_html(p, r):
+    media = ''
+    if p.get('video'):
+        media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" allowfullscreen></iframe></div>'
+    if p.get('audio'):
+        src = f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio']
+        media += f'<audio controls preload="none" src="{e(src)}"></audio>'
+    text = f'<details><summary>Текст</summary>{verse(p["text"])}</details>' if p['text'].strip() else ''
+    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}<p class="meta">{date_ru(p["date"])}</p></article>'
+
+
+def date_ru(d):
+    y, m, dd = d.split('-')
+    return f'{int(dd)} {MONTHS[int(m) - 1]} {y}'
+
+
+def plural(n):
+    if n % 10 == 1 and n % 100 != 11:
+        return f'{n} произведение'
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return f'{n} произведения'
+    return f'{n} произведений'
+
+
+def verse(text):
+    out = []
+    for stanza in text.split('\n\n'):
+        lines = ''.join(f'<span class="l">{e(l)}</span>' for l in stanza.split('\n') if l.strip())
+        if lines:
+            out.append(f'<div class="st">{lines}</div>')
+    return '<div class="verse">' + ''.join(out) + '</div>'
+
+
+def about_html(text, poems, r):
+    paras, cur = [], ''
+    for line in text.split('\n'):
+        line = line.strip()
+        if not line or line == '+++':
+            if cur:
+                paras.append(cur)
+            cur = ''
+            if line == '+++':
+                paras.append(None)
+            continue
+        cur = f'{cur} {line}'.strip()
+        if cur[-1] in '.!?»)':
+            paras.append(cur)
+            cur = ''
+    if cur:
+        paras.append(cur)
+
+    def link(m):
+        pid = m.group(1).replace('/', '-')
+        if pid in poems:
+            return f'<a class="more" href="{r}stihi/{pid}/">«{e(poems[pid]["title"])}»</a>'
+        return f'<a class="more" href="{m.group(0)}">{m.group(0)}</a>'
+    return ''.join('<hr>' if x is None else '<p>' + re.sub(r'https?://stihi\.ru/(\d{4}/\d\d/\d\d/\d+)', link, e(x)) + '</p>' for x in paras)
+
+
+def page(path, title, body, cls=''):
+    depth = len(pathlib.PurePosixPath(path).parts) - 1
+    r = '../' * depth
+    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('pesni/', 'Песни'), ('o-sebe/', 'О себе'), ('poisk/', 'Поиск')])
+    doc = f'''<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{r}assets/style.css"></head>
+<body class="{cls}" data-root="{r}">
+<header class="top"><div class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><nav>{nav}</nav></div></header>
+<main>{body}</main>
+<footer><div class="wrap">© Татьяна Сергеевна Давыдова. Все права на произведения принадлежат автору.</div></footer>
+<script src="{r}assets/site.js"></script></body></html>'''
+    f = OUT / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(doc, encoding='utf-8')
+
+
+def cards(books, r):
+    return '<div class="grid">' + ''.join(
+        f'<a class="sec {b["tint"]}" href="{r}razdel/{b["id"]}/"><span class="k">{e(b["kicker"])}</span>'
+        f'<span class="t">{e(b["title"])}</span><span class="n">{plural(len(b["poems"]))}</span></a>' for b in books) + '</div>'
+
+
+def main():
+    poems, books = load()
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    shutil.copytree(ROOT / 'assets', OUT / 'assets')
+    allp = sorted(poems.values(), key=lambda p: (p['date'], p['time']), reverse=True)
+
+    # главная
+    short = [p for p in allp if 4 <= p['text'].count('\n') <= 13 and max(map(len, p['text'].split('\n'))) < 60][:60]
+    day = short[0] if short else allp[0]
+    recent = ''.join(f'<li><a href="stihi/{p["id"]}/">{e(p["title"])}</a><time>{date_ru(p["date"])}</time></li>' for p in allp[:6])
+    daily = json.dumps([dict(id=p['id'], title=p['title'], text=p['text']) for p in short], ensure_ascii=False).replace('</', '<\\/')
+    about = (SRC / 'about.txt').read_text(encoding='utf-8')
+    welcome = about.split('Первые стихотворения')[0].strip()
+    page('index.html', f'{AUTHOR} — стихи разных лет', f'''
+<div class="hero"><div class="wrap"><div class="in"><h1>Стихи<br>разных лет</h1>
+<p class="sub">Лирика и проза Татьяны Давыдовой</p>
+<p class="epi">Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?</p>
+<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
+<section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
+<section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
+<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
+<div><h2>Новое</h2><ul class="rec">{recent}</ul></div></div></section>
+<section><div class="wrap narrow"><h2>Слово автора</h2><p class="lead">{e(welcome)}</p><p><a class="more" href="o-sebe/">Об авторе</a></p></div></section>
+<script type="application/json" id="daily-data">{daily}</script>''', 'home')
+
+    # все разделы
+    page('stihi/index.html', f'Стихи — {AUTHOR}', f'<section><div class="wrap"><h1 class="h">Стихи и проза</h1><p class="sub">{plural(len(poems))} в {len(books)} разделах</p>{cards(books, "../")}</div></section>')
+
+    # раздел и произведения
+    for b in books:
+        ps = b['poems']
+        lst = ''.join(f'<li><a href="../../stihi/{p["id"]}/">{e(p["title"])}</a><time>{p["date"][:4]}</time></li>' for p in ps)
+        page(f'razdel/{b["id"]}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+<p class="crumb"><a href="../../stihi/">Все разделы</a></p><p class="k">{e(b["kicker"])}</p><h1 class="h">{e(b["title"])}</h1>
+<p class="sub">{plural(len(ps))}</p><ul class="rec list">{lst}</ul></div></section>''')
+        for i, p in enumerate(ps):
+            prev = f'<a class="pn" href="../{ps[i-1]["id"]}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
+            nxt = f'<a class="pn r" href="../{ps[i+1]["id"]}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
+            page(f'stihi/{p["id"]}/index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+<p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
+<article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
+<h1 class="h">{e(p["title"])}</h1>{verse(p["text"])}
+<p class="meta">{date_ru(p["date"])} · {e(p["rubric"])}</p></article>
+<div class="pager">{prev}{nxt}</div></div></section>''')
+
+    # песни, декламации, видео
+    songs = load_songs()
+    known = [k for k, _ in SONG_SECTIONS]
+    groups = [(t, [x for x in songs if x['section'] == k]) for k, t in SONG_SECTIONS]
+    groups.append(('Другие записи', [x for x in songs if x['section'] not in known]))
+    groups = [(t, g) for t, g in groups if g]
+    toc = ''.join(f'<a class="chip" href="#g{i}">{e(t)} <b>{len(g)}</b></a>' for i, (t, g) in enumerate(groups))
+    body = ''.join(f'<h2 id="g{i}">{e(t)}</h2>' + ''.join(song_html(x, '../') for x in g) for i, (t, g) in enumerate(groups))
+    page('pesni/index.html', f'Песни и декламации — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Песни и декламации</h1>
+<p class="sub">Песни на стихи Татьяны Давыдовой, авторское чтение и видео: {len(songs)} записей</p><p class="chips">{toc}</p>{body}</div></section>''')
+    if (ROOT / 'media').exists():
+        shutil.copytree(ROOT / 'media', OUT / 'media')
+
+    # об авторе
+    paras = about_html(about, poems, '../')
+    page('o-sebe/index.html', f'Об авторе — {AUTHOR}', f'<section><div class="wrap narrow"><h1 class="h">Об авторе</h1><div class="prose">{paras}</div></div></section>')
+
+    # поиск
+    page('poisk/index.html', f'Поиск — {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>
+<input id="q" class="q" type="search" placeholder="Слово или строчка из стихотворения" autofocus>
+<p class="sub" id="qn"></p><ul class="rec list" id="res"></ul></div></section>''')
+    (OUT / 'assets' / 'search.json').write_text(json.dumps(
+        [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False), encoding='utf-8')
+    (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
+    (OUT / '.nojekyll').write_text('')
+    print('готово:', len(poems), 'произведений,', len(books), 'разделов,', len(songs), 'записей')
+
+
+if __name__ == '__main__':
+    main()

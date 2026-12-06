@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Сохраняет произведения автора со stihi.ru в content/poems/*.md и content/books.json.
+
+Запуск: python3 tools/scrape_stihi.py [--limit N] [--books 4,8,15]
+Уже сохранённые произведения повторно не скачиваются.
+"""
+import argparse, html, json, pathlib, re, time, urllib.request
+
+AUTHOR = 'tatadavydova'
+BASE = 'https://stihi.ru'
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / 'content'
+SKIP_BOOKS = {'24'}  # «Понравившиеся произведения других авторов»
+
+ITEM = re.compile(r'<a href="(/\d{4}/\d\d/\d\d/\d+)" class="poemlink">(.*?)</a>\s*<small>-\s*(.*?),\s*(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d)</small>')
+
+
+def get(path):
+    req = urllib.request.Request(BASE + path, headers={'User-Agent': 'Mozilla/5.0 (family archive)'})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                time.sleep(1.0)
+                return r.read().decode('cp1251', 'replace')
+        except Exception:
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError('не удалось скачать ' + path)
+
+
+def clean(s):
+    return html.unescape(re.sub(r'<[^>]+>', '', s)).replace('\r', '')
+
+
+def items(page):
+    return [dict(url=u, title=clean(t).strip(), rubric=r.strip(), date=f'{y}-{m}-{d}', time=tm)
+            for u, t, r, d, m, y, tm in ITEM.findall(page)]
+
+
+def listing(bid, first=None):
+    """Все произведения раздела (или без раздела при bid=''), с учётом страниц по 50."""
+    res, start = [], 0
+    while True:
+        q = (f'&s={start}' if start else '') + (f'&book={bid}' if bid else '')
+        page = first if (first and not start) else get(f'/avtor/{AUTHOR}{q}')
+        if bid:
+            seg = page.split(f'<a name="{bid}">', 1)[-1].split('<div ID="bookheader">', 1)[0]
+        else:
+            seg = page.split('<div ID="bookheader">', 1)[0]
+        res += items(seg)
+        start += 50
+        if f'&s={start}' not in seg:
+            return res
+
+
+def poem_text(page):
+    m = re.search(r'<div class="text">(.*?)</div>', page, re.S)
+    text = clean(m.group(1)) if m else ''
+    lines = [l.rstrip().replace('\xa0', ' ') for l in text.split('\n')]
+    return '\n'.join(lines).strip('\n')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--limit', type=int, default=0, help='не больше N произведений из каждого раздела')
+    ap.add_argument('--books', default='', help='номера разделов через запятую (по умолчанию все)')
+    a = ap.parse_args()
+    only = set(filter(None, a.books.split(',')))
+
+    main_page = get(f'/avtor/{AUTHOR}')
+    about = re.search(r'<div ID="textlink">(.*?)</div>', main_page, re.S)
+    books = [dict(id='0', title='Без раздела', poems=listing('', main_page))]
+    for bid, title in re.findall(r'book=(\d+)#\d+">(.*?)</a>', main_page):
+        if bid in SKIP_BOOKS:
+            continue
+        books.append(dict(id=bid, title=clean(title), poems=listing(bid)))
+
+    (OUT / 'poems').mkdir(parents=True, exist_ok=True)
+    index = []
+    for b in books:
+        index.append(dict(id=b['id'], title=b['title'], poems=[p['url'].strip('/').replace('/', '-') for p in b['poems']]))
+        if only and b['id'] not in only:
+            continue
+        for p in b['poems'][:a.limit or None]:
+            pid = p['url'].strip('/').replace('/', '-')
+            f = OUT / 'poems' / f'{pid}.md'
+            if f.exists():
+                continue
+            text = poem_text(get(p['url']))
+            meta = dict(id=pid, title=p['title'], date=p['date'], time=p['time'], rubric=p['rubric'],
+                        book=b['id'], source=BASE + p['url'])
+            f.write_text('---\n' + ''.join(f'{k}: {json.dumps(v, ensure_ascii=False)}\n' for k, v in meta.items()) + '---\n' + text + '\n', encoding='utf-8')
+            print(b['title'], '|', p['title'], flush=True)
+    (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
+    if about:
+        (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()
