@@ -59,6 +59,24 @@ def poem_text(page):
     return '\n'.join(lines).strip('\n')
 
 
+def keep_local(index):
+    """Оставляет в разделах произведения, которых нет на Стихи.ру: добавленные вручную или удалённые с сайта."""
+    f = OUT / 'books.json'
+    if not f.exists():
+        return
+    remote = {i for b in index for i in b['poems']}
+    by_id = {b['id']: b for b in index}
+    for old in json.loads(f.read_text(encoding='utf-8')):
+        local = [i for i in old['poems'] if i not in remote and (OUT / 'poems' / f'{i}.md').exists()]
+        if not local:
+            continue
+        if old['id'] not in by_id:
+            by_id[old['id']] = dict(id=old['id'], title=old['title'], poems=[])
+            index.append(by_id[old['id']])
+        by_id[old['id']]['poems'] += local
+        remote.update(local)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=0, help='не больше N произведений из каждого раздела')
@@ -90,6 +108,7 @@ def main():
                         book=b['id'], source=BASE + p['url'])
             f.write_text('---\n' + ''.join(f'{k}: {json.dumps(v, ensure_ascii=False)}\n' for k, v in meta.items()) + '---\n' + text + '\n', encoding='utf-8')
             print(b['title'], '|', p['title'], flush=True)
+    keep_local(index)
     (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
     if about:
         (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')

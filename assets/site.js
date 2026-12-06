@@ -46,7 +46,9 @@
     var esc = function (s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
     var run = function () {
       var s = norm(q.value.trim());
+      var more = document.getElementById('more');
       res.innerHTML = ''; qn.textContent = '';
+      more.hidden = true; more.onclick = null;
       if (!items || s.length < 2) return;
       var found = [];
       items.forEach(function (p) {
@@ -62,7 +64,7 @@
       });
       found.sort(function (a, b) { return a.w - b.w; });
       qn.textContent = found.length ? 'Найдено: ' + found.length : 'Ничего не найдено';
-      var shown = 0, more = document.getElementById('more');
+      var shown = 0;
       var show = function () {
         res.insertAdjacentHTML('beforeend', found.slice(shown, shown + 50).map(function (f) { return f.h; }).join(''));
         shown = Math.min(found.length, shown + 50);
