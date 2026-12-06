@@ -1,0 +1,45 @@
+"""Запуск: python3 -m unittest discover tests"""
+import pathlib, sys, tempfile, unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
+from poems import read_poems
+from scrape_stihi import keep_local
+
+
+def book(bid, *poems):
+    return dict(id=bid, title='Раздел ' + bid, poems=list(poems))
+
+
+class KeepLocal(unittest.TestCase):
+    def test_unchanged_remote_keeps_local_place(self):
+        index = [book('1', 'A', 'B')]
+        keep_local(index, [book('1', 'A', 'L', 'B')], {'A', 'B', 'L'})
+        self.assertEqual(index[0]['poems'], ['A', 'L', 'B'])
+
+    def test_first_last_and_consecutive(self):
+        index = [book('1', 'A', 'B')]
+        keep_local(index, [book('1', 'L0', 'A', 'L1', 'L2', 'B', 'L3')], {'A', 'B', 'L0', 'L1', 'L2', 'L3'})
+        self.assertEqual(index[0]['poems'], ['L0', 'A', 'L1', 'L2', 'B', 'L3'])
+
+    def test_new_remote_poems_and_lost_neighbour(self):
+        index = [book('1', 'N', 'B', 'C')]
+        keep_local(index, [book('1', 'A', 'L', 'B', 'C')], {'L', 'B', 'C', 'N'})
+        self.assertEqual(index[0]['poems'], ['N', 'L', 'B', 'C'])
+
+    def test_missing_file_dropped_and_single_section(self):
+        index = [book('1', 'A'), book('2', 'B')]
+        keep_local(index, [book('1', 'A', 'L', 'ghost'), book('2', 'B', 'L'), book('9', 'L', 'M')], {'A', 'B', 'L', 'M'})
+        self.assertEqual([b['poems'] for b in index], [['A', 'L'], ['B'], ['M']])
+
+    def test_id_comes_from_metadata_not_filename(self):
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / 'My poem.md').write_text('---\nid: "manual-1"\ntitle: "Т"\n---\nстрока\n', encoding='utf-8')
+            poems = read_poems(pathlib.Path(d))
+        self.assertEqual(list(poems), ['manual-1'])
+        index = [book('1', 'A')]
+        keep_local(index, [book('1', 'A', 'manual-1')], set(poems))
+        self.assertEqual(index[0]['poems'], ['A', 'manual-1'])
+
+
+if __name__ == '__main__':
+    unittest.main()
