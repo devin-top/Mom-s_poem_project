@@ -62,8 +62,18 @@
       });
       found.sort(function (a, b) { return a.w - b.w; });
       qn.textContent = found.length ? 'Найдено: ' + found.length : 'Ничего не найдено';
-      res.innerHTML = found.slice(0, 100).map(function (f) { return f.h; }).join('');
+      var shown = 0, more = document.getElementById('more');
+      var show = function () {
+        res.insertAdjacentHTML('beforeend', found.slice(shown, shown + 50).map(function (f) { return f.h; }).join(''));
+        shown = Math.min(found.length, shown + 50);
+        more.hidden = shown >= found.length;
+        more.textContent = 'Показать ещё (показано ' + shown + ' из ' + found.length + ')';
+      };
+      more.onclick = show;
+      show();
     };
+    var pre = new URLSearchParams(location.search).get('q');
+    if (pre) q.value = pre;
     fetch(root + 'assets/search.json').then(function (r) { return r.json(); }).then(function (d) {
       items = d; d.forEach(function (p) { p.nt = norm(p.t); p.nx = norm(p.x); }); run();
     });

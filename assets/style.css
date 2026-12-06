@@ -21,9 +21,9 @@ section{padding:64px 0}.alt{background:#f2ead6}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
 .sec{display:flex;flex-direction:column;gap:6px;padding:22px 24px;background:var(--card);border:1px solid var(--line);border-left:5px solid #cdbf9f;border-radius:var(--r);min-height:150px;transition:.2s}
 .sec:hover{transform:translateY(-2px);box-shadow:0 8px 24px #6b5a3320}
-.sec .k,p.k{font-size:15px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0}
+.sec .k,p.k{font-size:18px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:0}
 .sec .t{font-family:var(--head);font-weight:600;font-size:28px;line-height:1.18}
-.sec .n{margin-top:auto;color:var(--mute);font-size:17px}
+.sec .n{margin-top:auto;color:var(--mute);font-size:19px}
 .sec.spring{border-left-color:#e3a3ae}.sec.summer{border-left-color:#8fae6b}.sec.autumn{border-left-color:#d99a4e}.sec.winter{border-left-color:#9dbbd6}.sec.gold{border-left-color:#c9a545}.sec.rose{border-left-color:#c7727d}
 .two{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:start}
 .poem{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:40px 46px}
@@ -39,16 +39,16 @@ section{padding:64px 0}.alt{background:#f2ead6}
 ul{list-style:none;margin:0;padding:0}
 .rec li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid var(--line)}
 .rec a{flex:1;padding:15px 0}.rec a:hover{color:var(--accent)}
-.rec time,.rec small{color:var(--mute);font-size:17px;white-space:nowrap}
+.rec time,.rec small{color:var(--mute);font-size:18px;white-space:nowrap}
 .list a{font-size:23px}
 .pager{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
 .pn{display:block;padding:18px 22px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);font-family:var(--head);font-size:24px;line-height:1.25}
-.pn span{display:block;font-family:var(--body);font-size:17px;color:var(--accent);margin-bottom:4px}.pn.r{text-align:right}.pn:hover{border-color:var(--accent)}
+.pn span{display:block;font-family:var(--body);font-size:18px;color:var(--accent);margin-bottom:4px}.pn.r{text-align:right}.pn:hover{border-color:var(--accent)}
 .lead{font-size:23px}.prose p{margin:0 0 18px;overflow-wrap:break-word}
 .q{width:100%;font:inherit;font-size:23px;padding:16px 22px;border:2px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);margin-bottom:16px}
 .q:focus{border-color:var(--accent);outline:0}
 #res a small{display:block;white-space:normal;font-size:18px;margin-top:2px}mark{background:#f3dfa0;color:inherit}
-footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mute);font-size:17px;text-align:center}
+footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mute);font-size:18px;text-align:center}
 @media(max-width:820px){body{font-size:20px}.two{grid-template-columns:1fr;gap:36px}section{padding:40px 0}.wrap{padding:0 18px}
 .hero{background:linear-gradient(180deg,#f9f1dc00 190px,#f9f1dc 290px),#f9f1dc url(img/hero.jpg) 100% top/150% auto no-repeat}.hero .in{padding:270px 0 36px}.verse{font-size:calc(20px*var(--fs))}
 .btn{display:block;text-align:center;margin-right:0}.poem{padding:24px 18px}.poem.big{padding:20px 18px}.poem.big h1{padding-right:0;margin-top:60px}
@@ -66,3 +66,6 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0}
 .song details .verse{margin-top:12px}
 .song .meta{margin:10px 0 0}
 main h2[id^=g]{line-height:1.2;margin-top:44px}
+nav a{white-space:nowrap}
+@media(max-width:820px){nav{flex-wrap:wrap}nav a{padding:8px 12px}nav{margin-left:-12px}}
+button.btn{cursor:pointer;font-family:var(--body)}

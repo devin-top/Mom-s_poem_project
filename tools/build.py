@@ -127,6 +127,7 @@ def page(path, title, body, cls=''):
 <title>{e(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="icon" href="{r}assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{r}assets/style.css"></head>
 <body class="{cls}" data-root="{r}">
 <header class="top"><div class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><nav>{nav}</nav></div></header>
@@ -210,7 +211,7 @@ def main():
     # поиск
     page('poisk/index.html', f'Поиск — {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>
 <input id="q" class="q" type="search" placeholder="Слово или строчка из стихотворения" autofocus>
-<p class="sub" id="qn"></p><ul class="rec list" id="res"></ul></div></section>''')
+<p class="sub" id="qn"></p><ul class="rec list" id="res"></ul><p><button class="btn ghost" id="more" hidden></button></p></div></section>''')
     (OUT / 'assets' / 'search.json').write_text(json.dumps(
         [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False), encoding='utf-8')
     (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
