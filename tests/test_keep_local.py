@@ -2,7 +2,7 @@
 import pathlib, sys, tempfile, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
-from poems import read_poems
+from poems import poem_ids, read_poems
 from scrape_stihi import keep_local
 
 
@@ -39,6 +39,18 @@ class KeepLocal(unittest.TestCase):
         index = [book('1', 'A')]
         keep_local(index, [book('1', 'A', 'manual-1')], set(poems))
         self.assertEqual(index[0]['poems'], ['A', 'manual-1'])
+
+    def test_draft_without_header_does_not_stop_update(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / 'draft.md').write_text('просто строчки\n', encoding='utf-8')
+            (d / 'broken.md').write_text('---\nid: manual-2\n---\nтекст\n', encoding='utf-8')
+            (d / 'ok.md').write_text('---\nid: "manual-1"\n---\nтекст\n', encoding='utf-8')
+            have, bad = poem_ids(d)
+        self.assertEqual([f.name for f in bad], ['broken.md', 'draft.md'])
+        index = [book('1', 'A')]
+        keep_local(index, [book('1', 'A', 'manual-1', 'broken', 'gone')], have | {'A'})
+        self.assertEqual(index[0]['poems'], ['A', 'manual-1', 'broken'])
 
 
 if __name__ == '__main__':

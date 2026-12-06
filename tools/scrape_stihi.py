@@ -6,7 +6,7 @@
 """
 import argparse, html, json, pathlib, re, time, urllib.request
 
-from poems import read_poems
+from poems import poem_ids
 
 AUTHOR = 'tatadavydova'
 BASE = 'https://stihi.ru'
@@ -123,7 +123,10 @@ def main():
             print(b['title'], '|', p['title'], flush=True)
     f = OUT / 'books.json'
     if f.exists():
-        keep_local(index, json.loads(f.read_text(encoding='utf-8')), set(read_poems(OUT / 'poems')))
+        have, bad = poem_ids(OUT / 'poems')
+        for b in bad:
+            print('пропущен файл без заголовка:', b.name, flush=True)
+        keep_local(index, json.loads(f.read_text(encoding='utf-8')), have)
     (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
     if about:
         (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')
