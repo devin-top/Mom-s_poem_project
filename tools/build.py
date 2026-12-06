@@ -2,6 +2,8 @@
 """Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
 import html, json, pathlib, re, shutil
 
+from poems import read_poems
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'content', ROOT / '_site'
 AUTHOR = 'Татьяна Давыдова'
@@ -32,12 +34,7 @@ e = html.escape
 
 
 def load():
-    poems = {}
-    for f in (SRC / 'poems').glob('*.md'):
-        _, head, body = f.read_text(encoding='utf-8').split('---\n', 2)
-        p = {k: json.loads(v) for k, v in (l.split(': ', 1) for l in head.strip().split('\n'))}
-        p['text'] = body.strip('\n')
-        poems[p['id']] = p
+    poems = read_poems(SRC / 'poems')
     books = json.loads((SRC / 'books.json').read_text(encoding='utf-8'))
     for b in books:
         b['poems'] = [poems[i] for i in b['poems'] if i in poems]

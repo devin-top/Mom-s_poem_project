@@ -6,6 +6,8 @@
 """
 import argparse, html, json, pathlib, re, time, urllib.request
 
+from poems import read_poems
+
 AUTHOR = 'tatadavydova'
 BASE = 'https://stihi.ru'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -59,22 +61,33 @@ def poem_text(page):
     return '\n'.join(lines).strip('\n')
 
 
-def keep_local(index):
-    """Оставляет в разделах произведения, которых нет на Стихи.ру: добавленные вручную или удалённые с сайта."""
-    f = OUT / 'books.json'
-    if not f.exists():
-        return
-    remote = {i for b in index for i in b['poems']}
+def keep_local(index, old_index, have):
+    """Оставляет в разделах произведения, которых нет на Стихи.ру (добавленные вручную или удалённые с сайта),
+    на прежнем месте: сразу после того же соседа, что и раньше.
+
+    index — разделы, собранные со Стихи.ру; old_index — прежний books.json; have — id сохранённых произведений.
+    """
+    placed = {i for b in index for i in b['poems']}
     by_id = {b['id']: b for b in index}
-    for old in json.loads(f.read_text(encoding='utf-8')):
-        local = [i for i in old['poems'] if i not in remote and (OUT / 'poems' / f'{i}.md').exists()]
+    for old in old_index:
+        local = [i for i in old['poems'] if i not in placed and i in have]
         if not local:
             continue
         if old['id'] not in by_id:
             by_id[old['id']] = dict(id=old['id'], title=old['title'], poems=[])
             index.append(by_id[old['id']])
-        by_id[old['id']]['poems'] += local
-        remote.update(local)
+        new = by_id[old['id']]['poems']
+        for i in local:
+            k = old['poems'].index(i)
+            before = next((x for x in reversed(old['poems'][:k]) if x in new), None)
+            after = next((x for x in old['poems'][k + 1:] if x in new), None)
+            if before is not None:
+                new.insert(new.index(before) + 1, i)
+            elif after is not None:
+                new.insert(new.index(after), i)
+            else:
+                new.append(i)
+            placed.add(i)
 
 
 def main():
@@ -108,7 +121,9 @@ def main():
                         book=b['id'], source=BASE + p['url'])
             f.write_text('---\n' + ''.join(f'{k}: {json.dumps(v, ensure_ascii=False)}\n' for k, v in meta.items()) + '---\n' + text + '\n', encoding='utf-8')
             print(b['title'], '|', p['title'], flush=True)
-    keep_local(index)
+    f = OUT / 'books.json'
+    if f.exists():
+        keep_local(index, json.loads(f.read_text(encoding='utf-8')), set(read_poems(OUT / 'poems')))
     (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
     if about:
         (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')
