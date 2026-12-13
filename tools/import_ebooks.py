@@ -7,10 +7,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BOOKS = [
     dict(slug='v-strane-poezii', title='В стране поэзии рифмуется с любовью', sub='Избранное', year=2015,
          publisher='Авторская книга', isbn='978-5-91945-876-0',
+         buy='https://www.avito.ru/moskva/knigi_i_zhurnaly/horoshiy_podarok._kniga._poeziya._lirika_2707082757',
          about='В книгу вошли самые дорогие автору произведения, написанные за двадцать лет: весёлые детские стихи, '
                'пейзажная лирика, размышления об искусстве, любви, дружбе и преданности.'),
     dict(slug='kak-zhit-na-svete-bez-lyubvi', title='Как жить на свете без любви?', sub='Избранное', year=2016,
          publisher='Издательство Российского союза писателей', isbn='978-5-906868-92-3',
+         buy='https://www.avito.ru/moskva/knigi_i_zhurnaly/horoshiy_podarok._kniga._poeziya._lirika._izbrannoe_2707107356',
          about='В книгу вошли философские размышления автора о жизни, любви, дружбе, искусстве.'),
 ]
 # стили абзацев в вёрстке издательства: эпиграф, сноска, подзаголовок; оглавление и выходные данные пропускаем
