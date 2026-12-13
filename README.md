@@ -26,6 +26,7 @@ python3 -m http.server 8000 -d _site
 ```
 python3 tools/scrape_stihi.py
 python3 tools/scrape_chitalnya.py --audio
+python3 tools/scrape_youtube.py
 ```
 
 Программы скачивают только то, чего ещё нет в архиве. Чтобы добавить стихотворение вручную, достаточно положить файл в `content/poems/` и дописать его номер в нужный раздел в `content/books.json`.
