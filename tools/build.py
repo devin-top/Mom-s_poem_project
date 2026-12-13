@@ -119,7 +119,7 @@ def about_html(text, poems, r):
 def page(path, title, body, cls=''):
     depth = len(pathlib.PurePosixPath(path).parts) - 1
     r = '../' * depth
-    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('o-sebe/', 'О себе'), ('poisk/', 'Поиск')])
+    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('o-sebe/', 'О себе'), ('poisk/', 'Поиск')])
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
@@ -135,6 +135,16 @@ def page(path, title, body, cls=''):
     f = OUT / path
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(doc, encoding='utf-8')
+
+
+def ebook_card(b, r, link=True):
+    files = f'{r}media/books/{b["slug"]}'
+    read = f'<a class="btn" href="{r}knigi/{b["slug"]}/">Читать на сайте</a>' if link else ''
+    title = f'<a href="{r}knigi/{b["slug"]}/">{e(b["title"])}</a>' if link else e(b['title'])
+    return f'''<article class="ebook"><img src="{files}.jpg" alt="Обложка книги «{e(b["title"])}»" width="600" loading="lazy">
+<div><p class="k">{e(b["sub"])} · {b["year"]}</p><{"h2" if link else "h1"} class="h">{title}</{"h2" if link else "h1"}>
+<p>{e(b["about"])}</p><p class="sub">{plural(len(b["poems"]))} · {e(b["publisher"])} · ISBN {b["isbn"]}</p>
+{read}<p class="dl">Скачать: <a class="chip" href="{files}.epub" download>EPUB</a> <a class="chip" href="{files}.fb2" download>FB2</a> <a class="chip" href="{files}.pdf" download>PDF</a></p></div></article>'''
 
 
 def cards(books, r):
@@ -161,7 +171,7 @@ def main():
 <div class="hero"><div class="wrap"><div class="in"><h1>С душою<br>от сердца <small>Стихотворения разных лет</small></h1>
 <p class="sub">Творчество Татьяны Давыдовой</p>
 <p class="epi">Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?</p>
-<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
+<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
 <article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
@@ -187,6 +197,30 @@ def main():
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"])}
 <p class="meta">{date_ru(p["date"])} · {e(p["rubric"])}</p></article>
+<div class="pager">{prev}{nxt}</div></div></section>''')
+
+    # электронные книги
+    ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
+    ebooks.sort(key=lambda b: b['year'])
+    page('knigi/index.html', f'Книги — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Книги</h1>
+<p class="sub">Изданные сборники: можно читать на сайте или скачать для электронной книги и телефона</p>
+{"".join(ebook_card(b, "../") for b in ebooks)}</div></section>''')
+    for b in ebooks:
+        ps, base = b['poems'], f'knigi/{b["slug"]}'
+        lst = ''.join(f'<li><a href="{i + 1}/">{e(p["title"])}</a></li>' for i, p in enumerate(ps))
+        page(f'{base}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+<p class="crumb"><a href="../">Все книги</a></p>{ebook_card(b, "../../", False)}<h2>Содержание</h2><ul class="rec list">{lst}</ul></div></section>''')
+        for i, p in enumerate(ps):
+            prev = f'<a class="pn" href="../{i}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
+            nxt = f'<a class="pn r" href="../{i + 2}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
+            sub = f'<p class="sub">{e(p["sub"])}</p>' if p['sub'] else ''
+            epi = '<p class="epigraph">' + '<br>'.join(map(e, p['epi'].split('\n'))) + '</p>' if p['epi'] else ''
+            note = f'<p class="note">{e(p["note"])}</p>' if p['note'] else ''
+            page(f'{base}/{i + 1}/index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap narrow">
+<p class="crumb"><a href="../">{e(b["title"])}</a></p>
+<article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
+<h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"])}{note}
+<p class="meta">Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}</p></article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # песни, декламации, видео
@@ -222,7 +256,7 @@ def main():
         [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False), encoding='utf-8')
     (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
     (OUT / '.nojekyll').write_text('')
-    print('готово:', len(poems), 'произведений,', len(books), 'разделов,', len(songs), 'записей')
+    print('готово:', len(poems), 'произведений,', len(books), 'разделов,', len(songs), 'записей,', len(ebooks), 'книги')
 
 
 if __name__ == '__main__':

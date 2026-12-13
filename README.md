@@ -7,6 +7,7 @@
 - `content/poems/` — 926 произведений со [Стихи.ру](https://stihi.ru/avtor/tatadavydova), по одному текстовому файлу на каждое (название, дата, раздел, ссылка на оригинал, текст).
 - `content/books.json` — разделы автора и порядок произведений в них.
 - `content/songs/` — 96 записей с [Избы-Читальни](https://www.chitalnya.ru/users/tatadavydova/): песни, декламации, видео, с текстами.
+- `media/books/` — две изданные книги в EPUB, FB2 и PDF с обложками; `content/ebooks/` — их тексты для чтения на сайте (собираются из EPUB командой `python3 tools/import_ebooks.py`).
 - `media/audio/` — 93 аудиозаписи в mp3 (128 кбит/с).
 - `assets/` — оформление сайта.
 - `tools/` — программы для сбора архива и сборки сайта; `tests/` — проверки (`python3 -m unittest discover tests`).
