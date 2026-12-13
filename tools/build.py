@@ -140,7 +140,7 @@ def page(path, title, body, cls=''):
 def ebook_card(b, r, link=True):
     files = f'{r}media/books/{b["slug"]}'
     read = f'<a class="btn" href="{r}knigi/{b["slug"]}/">Читать на сайте</a>' if link else ''
-    buy = f'<a class="btn ghost" href="{e(b["buy"])}" target="_blank" rel="noopener">Купить бумажную книгу на Авито</a>' if b.get('buy') else ''
+    buy = f'<a class="btn ghost" href="{e(b["buy"])}" target="_blank" rel="noopener">Купить бумажную книгу</a>' if b.get('buy') else ''
     title = f'<a href="{r}knigi/{b["slug"]}/">{e(b["title"])}</a>' if link else e(b['title'])
     return f'''<article class="ebook"><img src="{files}.jpg" alt="Обложка книги «{e(b["title"])}»" width="600" loading="lazy">
 <div><p class="k">{e(b["sub"])} · {b["year"]}</p><{"h2" if link else "h1"} class="h">{title}</{"h2" if link else "h1"}>
