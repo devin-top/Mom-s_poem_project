@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Переносит тексты электронных книг из media/books/*.epub в content/ebooks/*.json. Запуск: python3 tools/import_ebooks.py"""
-import html, json, pathlib, posixpath, re, urllib.parse, zipfile
+"""Переносит тексты электронных книг из media/books/*.epub в content/ebooks/*.json и собирает из них FB2.
+Запуск: python3 tools/import_ebooks.py"""
+import base64, html, json, pathlib, posixpath, re, urllib.parse, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BOOKS = [
@@ -49,13 +50,41 @@ def poems(z):
     return out
 
 
+def fb2(b, cover):
+    """FB2 с названиями стихотворений в оглавлении и разбивкой на строфы (в файлах издательства их не было)."""
+    x = html.escape
+    out = [f'''<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+<description><title-info><genre>poetry</genre><author><first-name>Татьяна</first-name><last-name>Давыдова</last-name></author>
+<book-title>{x(b["title"])}</book-title><annotation><p>{x(b["about"])}</p></annotation><date>{b["year"]}</date>
+<coverpage><image l:href="#cover.jpg"/></coverpage><lang>ru</lang></title-info>
+<document-info><author><first-name>Татьяна</first-name><last-name>Давыдова</last-name></author><date>{b["year"]}</date><id>{b["slug"]}</id><version>2.0</version></document-info>
+<publish-info><book-name>{x(b["title"])}</book-name><publisher>{x(b["publisher"])}</publisher><year>{b["year"]}</year><isbn>{b["isbn"]}</isbn></publish-info></description>
+<body><title><p>Татьяна Давыдова</p><p>{x(b["title"])}</p><p>{x(b["sub"])}</p></title>''']
+    for p in b['poems']:
+        out.append(f'<section><title><p>{x(p["title"])}</p></title>')
+        if p['epi']:
+            out.append('<epigraph>' + ''.join(f'<p>{x(l)}</p>' for l in p['epi'].split('\n')) + '</epigraph>')
+        if p['sub']:
+            out.append(f'<subtitle>{x(p["sub"])}</subtitle>')
+        out.append('<poem>' + ''.join(
+            '<stanza>' + ''.join(f'<v>{x(l)}</v>' for l in st.split('\n')) + '</stanza>' for st in p['text'].split('\n\n')) + '</poem>')
+        if p['note']:
+            out.append(''.join(f'<p>{x(l)}</p>' for l in p['note'].split('\n')))
+        out.append('</section>')
+    out.append(f'</body><binary id="cover.jpg" content-type="image/jpeg">{base64.b64encode(cover).decode()}</binary></FictionBook>\n')
+    return '\n'.join(out)
+
+
 def main():
     (ROOT / 'content' / 'ebooks').mkdir(exist_ok=True)
     for b in BOOKS:
-        with zipfile.ZipFile(ROOT / 'media' / 'books' / f'{b["slug"]}.epub') as z:
+        files = ROOT / 'media' / 'books'
+        with zipfile.ZipFile(files / f'{b["slug"]}.epub') as z:
             b['poems'] = poems(z)
         (ROOT / 'content' / 'ebooks' / f'{b["slug"]}.json').write_text(
             json.dumps(b, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        (files / f'{b["slug"]}.fb2').write_text(fb2(b, (files / f'{b["slug"]}.jpg').read_bytes()), encoding='utf-8')
         print(b['title'], len(b['poems']))
 
 
