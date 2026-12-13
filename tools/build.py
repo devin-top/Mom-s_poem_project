@@ -7,6 +7,7 @@ from poems import read_poems
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'content', ROOT / '_site'
 AUTHOR = 'Татьяна Давыдова'
+YOUTUBE = 'https://www.youtube.com/@TataDavydova'
 MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
 # подпись и оттенок карточки раздела
 BOOK_META = {
@@ -59,7 +60,7 @@ def load_songs():
 def song_html(p, r):
     media = ''
     if p.get('video'):
-        media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" allowfullscreen></iframe></div>'
+        media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
     if p.get('audio'):
         src = f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio']
         media += f'<audio controls preload="none" src="{e(src)}"></audio>'
@@ -118,7 +119,7 @@ def about_html(text, poems, r):
 def page(path, title, body, cls=''):
     depth = len(pathlib.PurePosixPath(path).parts) - 1
     r = '../' * depth
-    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('pesni/', 'Песни'), ('o-sebe/', 'О себе'), ('poisk/', 'Поиск')])
+    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('o-sebe/', 'О себе'), ('poisk/', 'Поиск')])
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
@@ -160,7 +161,7 @@ def main():
 <div class="hero"><div class="wrap"><div class="in"><h1>С душою<br>от сердца <small>Стихотворения разных лет</small></h1>
 <p class="sub">Творчество Татьяны Давыдовой</p>
 <p class="epi">Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?</p>
-<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
+<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
 <article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
@@ -200,6 +201,14 @@ def main():
 <p class="sub">Песни на стихи Татьяны Давыдовой, авторское чтение и видео: {len(songs)} записей</p><p class="chips">{toc}</p>{body}</div></section>''')
     if (ROOT / 'media').exists():
         shutil.copytree(ROOT / 'media', OUT / 'media')
+
+    # видео с канала на YouTube
+    vids = json.loads((SRC / 'videos.json').read_text(encoding='utf-8'))
+    body = ''.join(f'<article class="song"><h3>{e(v["title"])}</h3><div class="video"><iframe src="https://www.youtube.com/embed/{e(v["id"])}?rel=0" '
+                   f'title="{e(v["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article>' for v in vids)
+    page('video/index.html', f'Видео — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Видео</h1>
+<p class="sub">Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}</p>{body}
+<p><a class="more" href="{YOUTUBE}">Открыть канал на YouTube</a></p></div></section>''')
 
     # об авторе
     paras = about_html(about, poems, '../')
