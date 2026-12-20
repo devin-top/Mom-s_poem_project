@@ -66,6 +66,7 @@
       var verse = box.querySelector('.verse');
       verse.dataset.copyUrl = p.url;
       verse.dataset.copySource = p.source;
+      verse.dataset.copyAuthor = p.author;
       verse.innerHTML = p.text.split('\n\n').map(function (st) {
         return '<div class="st">' + st.split('\n').map(function (l) { return '<span class="l">' + l.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</span>'; }).join('') + '</div>';
       }).join('');

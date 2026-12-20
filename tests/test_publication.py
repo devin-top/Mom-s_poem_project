@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
 import build
+from poems import read_poem
 
 
 class Publication(unittest.TestCase):
@@ -38,6 +39,14 @@ class Publication(unittest.TestCase):
         self.assertIn('/knigi/kniga/1/"', book)
         self.assertNotIn('data-copy-source', book)
         self.assertNotIn('data-copy-', build.verse('Текст песни'))
+
+    def test_bylined_article_excerpt_keeps_its_own_author_and_source(self):
+        poem = read_poem(build.SRC / 'poems' / '2026-11-14-8296.md')
+        author = build.archive_copy_author(poem['text'])
+        content = build.verse(poem['text'], f'stihi/{poem["id"]}/', poem['source'], author)
+        self.assertIn('data-copy-author="Протопресвитер Андрей Алёшин"', content)
+        self.assertIn('data-copy-source="https://stihi.ru/2026/11/14/8296"', content)
+        self.assertEqual(build.archive_copy_author(f'Мой текст\n\n{poem["text"]}'), build.FULL_AUTHOR)
 
     def test_navigation_uses_the_requested_order_and_labels(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(build, 'OUT', pathlib.Path(folder)):

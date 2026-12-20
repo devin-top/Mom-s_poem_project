@@ -84,7 +84,16 @@ def plural(n):
     return f'{n} произведений'
 
 
-def verse(text, path='', source=''):
+def archive_copy_author(text):
+    sections = re.split(r'\n\s*\n', text.strip())
+    if len(sections) == 3 and sections[1].lstrip().startswith('«'):
+        byline = re.fullmatch(r'([^\n.]+)\. Цитата из статьи «[^\n]+»:', sections[0])
+        if byline and sections[2].startswith(byline[1] + '. Цитата из статьи «'):
+            return byline[1]
+    return FULL_AUTHOR
+
+
+def verse(text, path='', source='', author=FULL_AUTHOR):
     out = []
     for stanza in text.split('\n\n'):
         lines = ''.join(f'<span class="l">{e(l)}</span>' for l in stanza.split('\n') if l.strip())
@@ -92,7 +101,7 @@ def verse(text, path='', source=''):
             out.append(f'<div class="st">{lines}</div>')
     copy_attrs = ''
     if path:
-        copy_attrs = f' data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{FULL_AUTHOR}"'
+        copy_attrs = f' data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{e(author)}"'
         if stihi_publication(source):
             copy_attrs += f' data-copy-source="{e(source)}"'
     return f'<div class="verse"{copy_attrs}>' + ''.join(out) + '</div>'
@@ -203,7 +212,8 @@ def main():
     day = short[0] if short else allp[0]
     recent = ''.join(f'<li><a href="stihi/{p["id"]}/">{e(p["title"])}</a><time>{date_ru(p["date"])}</time></li>' for p in allp[:6])
     daily = json.dumps([
-        dict(id=p['id'], title=p['title'], text=p['text'], url=f'{PUBLIC_SITE}stihi/{p["id"]}/',
+        dict(id=p['id'], title=p['title'], text=p['text'], author=archive_copy_author(p['text']),
+             url=f'{PUBLIC_SITE}stihi/{p["id"]}/',
              source=p['source'] if stihi_publication(p.get('source', '')) else '')
         for p in short
     ], ensure_ascii=False).replace('</', '<\\/')
@@ -216,7 +226,7 @@ def main():
 <a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
-<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day.get('source', ''))}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
+<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day.get('source', ''), archive_copy_author(day['text']))}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
 <div><h2>Новое</h2><ul class="rec">{recent}</ul></div></div></section>
 <section><div class="wrap narrow"><h2>Слово автора</h2><p class="lead">{e(welcome)}</p><p><a class="more" href="o-sebe/">Об авторе</a></p></div></section>
 <script type="application/json" id="daily-data">{daily}</script>''', 'home')
@@ -239,7 +249,7 @@ def main():
             page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
-<h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source)}
+<h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
 <p class="meta">{date_ru(p["date"])} · {e(p["rubric"])}</p>
 {publication_credit(source, p['date'][:4])}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
