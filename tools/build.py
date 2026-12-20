@@ -7,6 +7,9 @@ from poems import read_poems
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'content', ROOT / '_site'
 AUTHOR = 'Татьяна Давыдова'
+FULL_AUTHOR = 'Татьяна Сергеевна Давыдова'
+PUBLIC_SITE = 'https://devin-top.github.io/Mom-s_poem_project/'
+STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
 MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
 # подпись и оттенок карточки раздела
@@ -16,7 +19,7 @@ BOOK_META = {
     '5': ('гражданская лирика', ''), '18': ('гражданская лирика', ''), '12': ('родное', 'summer'),
     '10': ('размышления', ''), '7': ('детям', 'spring'), '11': ('радостное', 'gold'), '9': ('память', ''),
     '6': ('о стихах', ''), '16': ('о сайте и его обитателях', ''), '27': ('с улыбкой', ''), '3': ('портреты', ''),
-    '17': ('загадочное', ''), '21': ('разное', ''), '22': ('разное', ''), '20': ('игра слов', ''),
+    '17': ('загадочное', ''), '21': ('разное', ''), '22': ('разное', ''), '20': ('Игра слов со смыслом', ''),
     '26': ('проза', 'gold'), '23': ('проза', ''), '25': ('проза', 'gold'), '0': ('недавно', ''), '29': ('мысли', ''),
 }
 ORDER = ['4', '8', '14', '15', '2', '1', '12', '5', '18', '10', '11', '9', '7', '6', '16', '3', '27', '17', '22', '21', '20', '29', '0', '26', '25', '23']
@@ -81,13 +84,47 @@ def plural(n):
     return f'{n} произведений'
 
 
-def verse(text):
+def verse(text, path='', source=''):
     out = []
     for stanza in text.split('\n\n'):
         lines = ''.join(f'<span class="l">{e(l)}</span>' for l in stanza.split('\n') if l.strip())
         if lines:
             out.append(f'<div class="st">{lines}</div>')
-    return '<div class="verse">' + ''.join(out) + '</div>'
+    copy_attrs = ''
+    if path:
+        copy_attrs = f' data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{FULL_AUTHOR}"'
+        if stihi_publication(source):
+            copy_attrs += f' data-copy-source="{e(source)}"'
+    return f'<div class="verse"{copy_attrs}>' + ''.join(out) + '</div>'
+
+
+def stihi_publication(source):
+    return re.fullmatch(r'https://stihi\.ru/([0-9]{4})/([0-9]{2})/([0-9]{2})/([0-9]{1,5})', source)
+
+
+def publication_credit(source, fallback_year=''):
+    publication = stihi_publication(source)
+    year = publication[1] if publication else fallback_year
+    year_suffix = f', {year}' if year else ''
+    credit = f'<p>© Copyright: <a href="{STIHI_AUTHOR}">{FULL_AUTHOR}</a>{year_suffix}</p>'
+    if publication:
+        yy, month, day, serial = publication.groups()
+        number = f'1{yy[-2:]}{month}{day}{serial.zfill(5)}'
+        credit += f'<p><a href="{e(source)}">Свидетельство о публикации №{number}</a></p>'
+    return f'<div class="publication">{credit}</div>'
+
+
+def publication_key(poem):
+    return tuple(' '.join(poem[k].casefold().split()) for k in ('title', 'text'))
+
+
+def publication_index(poems):
+    sources = {}
+    for p in poems:
+        source = p.get('source', '')
+        if stihi_publication(source):
+            sources.setdefault(publication_key(p), set()).add(source)
+    return {k: next(iter(v)) for k, v in sources.items() if len(v) == 1}
 
 
 def about_html(text, poems, r):
@@ -119,7 +156,7 @@ def about_html(text, poems, r):
 def page(path, title, body, cls=''):
     depth = len(pathlib.PurePosixPath(path).parts) - 1
     r = '../' * depth
-    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('o-sebe/', 'О себе'), ('poisk/', 'Поиск')])
+    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('o-sebe/', 'Об авторе'), ('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('poisk/', 'Поиск')])
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
@@ -130,7 +167,7 @@ def page(path, title, body, cls=''):
 <body class="{cls}" data-root="{r}">
 <header class="top"><div class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><nav>{nav}</nav></div></header>
 <main>{body}</main>
-<footer><div class="wrap">© Татьяна Сергеевна Давыдова. Все права на произведения принадлежат автору.</div></footer>
+<footer><div class="wrap">© {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
 <script src="{r}assets/site.js"></script></body></html>'''
     f = OUT / path
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -165,7 +202,11 @@ def main():
     short = [p for p in allp if 4 <= p['text'].count('\n') <= 13 and max(map(len, p['text'].split('\n'))) < 60][:60]
     day = short[0] if short else allp[0]
     recent = ''.join(f'<li><a href="stihi/{p["id"]}/">{e(p["title"])}</a><time>{date_ru(p["date"])}</time></li>' for p in allp[:6])
-    daily = json.dumps([dict(id=p['id'], title=p['title'], text=p['text']) for p in short], ensure_ascii=False).replace('</', '<\\/')
+    daily = json.dumps([
+        dict(id=p['id'], title=p['title'], text=p['text'], url=f'{PUBLIC_SITE}stihi/{p["id"]}/',
+             source=p['source'] if stihi_publication(p.get('source', '')) else '')
+        for p in short
+    ], ensure_ascii=False).replace('</', '<\\/')
     about = (SRC / 'about.txt').read_text(encoding='utf-8')
     welcome = about.split('Первые стихотворения')[0].strip()
     page('index.html', f'{AUTHOR} — С душою от сердца. Стихотворения разных лет', f'''
@@ -175,13 +216,13 @@ def main():
 <a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
-<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
+<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day.get('source', ''))}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
 <div><h2>Новое</h2><ul class="rec">{recent}</ul></div></div></section>
 <section><div class="wrap narrow"><h2>Слово автора</h2><p class="lead">{e(welcome)}</p><p><a class="more" href="o-sebe/">Об авторе</a></p></div></section>
 <script type="application/json" id="daily-data">{daily}</script>''', 'home')
 
     # все разделы
-    page('stihi/index.html', f'Стихи — {AUTHOR}', f'<section><div class="wrap"><h1 class="h">Стихи и проза</h1><p class="sub">{plural(len(poems))} в {len(books)} разделах</p>{cards(books, "../")}</div></section>')
+    page('stihi/index.html', f'Стихотворения автора — {AUTHOR}', f'<section><div class="wrap"><h1 class="h">Стихотворения автора</h1><p class="sub">{plural(len(poems))} в {len(books)} разделах</p>{cards(books, "../")}</div></section>')
 
     # раздел и произведения
     for b in books:
@@ -193,14 +234,18 @@ def main():
         for i, p in enumerate(ps):
             prev = f'<a class="pn" href="../{ps[i-1]["id"]}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
             nxt = f'<a class="pn r" href="../{ps[i+1]["id"]}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
-            page(f'stihi/{p["id"]}/index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+            path = f'stihi/{p["id"]}/'
+            source = p.get('source', '')
+            page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
-<h1 class="h">{e(p["title"])}</h1>{verse(p["text"])}
-<p class="meta">{date_ru(p["date"])} · {e(p["rubric"])}</p></article>
+<h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source)}
+<p class="meta">{date_ru(p["date"])} · {e(p["rubric"])}</p>
+{publication_credit(source, p['date'][:4])}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # электронные книги
+    publications = publication_index(allp)
     ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
     ebooks.sort(key=lambda b: b['year'])
     page('knigi/index.html', f'Книги — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Книги</h1>
@@ -217,11 +262,14 @@ def main():
             sub = f'<p class="sub">{e(p["sub"])}</p>' if p['sub'] else ''
             epi = '<p class="epigraph">' + '<br>'.join(map(e, p['epi'].split('\n'))) + '</p>' if p['epi'] else ''
             note = f'<p class="note">{e(p["note"])}</p>' if p['note'] else ''
-            page(f'{base}/{i + 1}/index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap narrow">
+            source = publications.get(publication_key(p), '')
+            path = f'{base}/{i + 1}/'
+            page(f'{path}index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
-<h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"])}{note}
-<p class="meta">Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}</p></article>
+<h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"], path, source)}{note}
+<p class="meta">Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}</p>
+{publication_credit(source)}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # песни, декламации, видео
