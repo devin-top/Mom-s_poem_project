@@ -5,7 +5,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
 import build
 from poems import poem_ids, read_poems
-from scrape_stihi import keep_local, move_sections
+from scrape_stihi import keep_local, keep_titles, move_sections
 
 
 def book(bid, *poems):
@@ -80,6 +80,14 @@ class KeepLocal(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class KeepTitles(unittest.TestCase):
+    def test_existing_section_keeps_site_title_and_new_section_gets_remote_title(self):
+        old = [dict(id='1', title='Название из редактора', poems=['A'])]
+        index = [dict(id='1', title='Название на Стихи.ру', poems=['A']), dict(id='2', title='Новый сборник', poems=['B'])]
+        keep_titles(index, old)
+        self.assertEqual([b['title'] for b in index], ['Название из редактора', 'Новый сборник'])
 
 
 class MoveSections(unittest.TestCase):
