@@ -314,7 +314,7 @@ def publication_index(poems):
 
 
 def about_html(text, poems, r):
-    """Абзацы страницы «Об авторе». После строки из звёздочек до «+++» идёт стихотворение: его строки не склеиваются."""
+    """Абзацы страницы «Об авторе». Строки подряд идут одним абзацем, каждое предложение с новой строки; пустая строка начинает новый абзац. После строки из звёздочек до «+++» идёт стихотворение: его строки не склеиваются."""
     paras, cur, verse = [], '', False
     for line in text.split('\n'):
         line = line.strip()
@@ -332,10 +332,7 @@ def about_html(text, poems, r):
             if line == '+++':
                 paras.append(None)
             continue
-        cur = f'{cur} {line}'.strip()
-        if cur[-1] in '.!?»)':
-            paras.append(cur)
-            cur = ''
+        cur = f"{cur}{chr(10) if cur[-1:] in tuple('.!?»)') else ' '}{line}".strip()
     if cur:
         paras.append(cur)
 
