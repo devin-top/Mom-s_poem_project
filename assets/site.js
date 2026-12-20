@@ -2,6 +2,38 @@
   var root = document.body.dataset.root || '';
   var doc = document.documentElement;
 
+  document.addEventListener('copy', function (ev) {
+    if (!ev.clipboardData || (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]'))) return;
+    var selection = window.getSelection();
+    if (!selection || !selection.rangeCount || selection.isCollapsed) return;
+    var range = selection.getRangeAt(0);
+    var poem = document.querySelector('.verse[data-copy-url]');
+    var text = selection.toString();
+    if (!poem || !range.intersectsNode(poem) || !text.trim()) return;
+
+    var html = document.createElement('div');
+    html.append(range.cloneContents());
+    html.querySelectorAll('.l').forEach(function (line) { line.style.display = 'block'; });
+    html.querySelectorAll('.st').forEach(function (stanza) { stanza.style.marginBottom = '1em'; });
+    var credit = document.createElement('p');
+    var author = 'Автор: ' + poem.dataset.copyAuthor;
+    credit.textContent = author;
+    text += '\n\n' + author;
+    function addLink(label, url) {
+      var link = document.createElement('a');
+      link.href = url;
+      link.textContent = url;
+      credit.append(document.createElement('br'), label, link);
+      text += '\n' + label + url;
+    }
+    addLink('Стихотворение на сайте автора: ', poem.dataset.copyUrl);
+    if (poem.dataset.copySource) addLink('Публикация на Стихи.ру: ', poem.dataset.copySource);
+    html.append(credit);
+    ev.clipboardData.setData('text/plain', text);
+    ev.clipboardData.setData('text/html', html.innerHTML);
+    ev.preventDefault();
+  });
+
   // размер шрифта стихотворения
   var fs = parseFloat(localStorage.getItem('fs')) || 1;
   doc.style.setProperty('--fs', fs);
@@ -31,7 +63,11 @@
       var p = list[Math.floor(Date.now() / 864e5) % list.length];
       var box = document.getElementById('daily');
       box.querySelector('h3').textContent = p.title;
-      box.querySelector('.verse').innerHTML = p.text.split('\n\n').map(function (st) {
+      var verse = box.querySelector('.verse');
+      verse.dataset.copyUrl = p.url;
+      verse.dataset.copySource = p.source;
+      verse.dataset.copyAuthor = p.author;
+      verse.innerHTML = p.text.split('\n\n').map(function (st) {
         return '<div class="st">' + st.split('\n').map(function (l) { return '<span class="l">' + l.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</span>'; }).join('') + '</div>';
       }).join('');
       box.querySelector('a').href = 'stihi/' + p.id + '/';
