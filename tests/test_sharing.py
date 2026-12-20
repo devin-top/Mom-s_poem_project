@@ -9,6 +9,9 @@ class Sharing(unittest.TestCase):
     def test_excerpt_keeps_whole_lines_within_the_limit(self):
         self.assertEqual(build.excerpt('Раз\n\nДва\nТри', 12), 'Раз / Два…')
         self.assertEqual(build.excerpt('Раз\nДва'), 'Раз / Два')
+        self.assertEqual(build.excerpt('Одна длинная строка прозы\nДва', 12), 'Одна…')
+        self.assertEqual(build.excerpt('Раз\nОдна длинная строка прозы', 20), 'Раз / Одна длинная…')
+        self.assertEqual(build.excerpt('Слитно' * 9, 12), 'СлитноСлитн…')
 
     def test_page_has_description_card_and_local_fonts(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(build, 'OUT', pathlib.Path(tmp)), patch.object(build, 'PAGES', []):

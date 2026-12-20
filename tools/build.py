@@ -233,12 +233,14 @@ def about_html(text, poems, r):
 
 def excerpt(text, limit=200):
     """Первые строки произведения для описания страницы и карточки при пересылке ссылки."""
-    out = ''
-    for line in filter(None, (l.strip() for l in text.split('\n'))):
-        if out and len(out) + len(line) + 3 > limit:
-            return out + '…'
-        out += (' / ' if out else '') + line
-    return out[:limit]
+    full = ' / '.join(filter(None, (l.strip() for l in text.split('\n'))))
+    if len(full) <= limit:
+        return full
+    cut = full[:limit - 1]
+    for sep, least in ((' / ', limit // 2), (' ', 0)):
+        if cut.rfind(sep) > least:
+            return cut[:cut.rfind(sep)] + '…'
+    return cut + '…'
 
 
 def hero_image(season=''):
