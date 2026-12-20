@@ -439,16 +439,6 @@ def section_art(b, r):
     return f'<img class="art" src="{r}{name}" alt="" width="84" height="84" loading="lazy">' if (ROOT / name).exists() else ''
 
 
-def motto(b):
-    """Эпиграф раздела из books.json со ссылкой на стихотворение раздела, где есть все его строки."""
-    lines = [line.strip() for line in (b.get('epigraph') or '').split('\n') if line.strip()]
-    if not lines:
-        return ''
-    origin = next((p for p in b['poems'] if all(line in p['text'] for line in lines)), None)
-    cite = f'<cite><a href="../../stihi/{origin["id"]}/">«{e(origin["title"])}»</a></cite>' if origin else ''
-    return f'<blockquote class="motto">{"<br>".join(map(e, lines))}{cite}</blockquote>'
-
-
 def cards(books, r):
     return '<div class="grid">' + ''.join(
         f'<a class="sec" href="{r}razdel/{b["id"]}/">{section_art(b, r)}<span class="k">{e(b["kicker"])}</span>'
@@ -523,7 +513,7 @@ def main():
         lst = ''.join(f'<li><a href="../../stihi/{p["id"]}/">{e(p["title"])}</a><time>{p["date"][:4]}</time></li>' for p in ps)
         page(f'razdel/{b["id"]}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../../stihi/">Все разделы</a></p>
-{page_heading(b['title'], plural(len(ps)), b['kicker'])}{motto(b)}<ul class="rec list">{lst}</ul></div></section>''',
+{page_heading(b['title'], plural(len(ps)), b['kicker'])}<ul class="rec list">{lst}</ul></div></section>''',
              desc=f'«{b["title"]}»: {plural(len(ps))} Татьяны Давыдовой.', image=hero_image(season.get(b['id'])))
         for i, p in enumerate(ps):
             prev = f'<a class="pn" href="../{ps[i-1]["id"]}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
