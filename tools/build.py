@@ -136,6 +136,11 @@ def publication_credit(source, fallback_year=''):
     return f'<div class="publication">{credit}</div>'
 
 
+def poem_credit(meta, source, fallback_year=''):
+    return ('<div class="poem-divider" aria-hidden="true"></div>'
+            f'<p class="meta">{meta}</p>{publication_credit(source, fallback_year)}')
+
+
 def publication_key(poem):
     return tuple(' '.join(poem[k].casefold().split()) for k in ('title', 'text'))
 
@@ -200,6 +205,12 @@ def page(path, title, body, cls=''):
     f.write_text(doc, encoding='utf-8')
 
 
+def page_heading(title, subtitle='', kicker=''):
+    label = f'<p class="k">{e(kicker)}</p>' if kicker else ''
+    sub = f'<p class="sub">{e(subtitle)}</p>' if subtitle else ''
+    return f'<header class="page-heading"><div>{label}<h1 class="h">{e(title)}</h1>{sub}</div></header>'
+
+
 def ebook_card(b, r, link=True):
     files = f'{r}media/books/{b["slug"]}'
     read = f'<a class="btn" href="{r}knigi/{b["slug"]}/">Читать на сайте</a>' if link else ''
@@ -260,15 +271,17 @@ def main():
 <script type="application/json" id="daily-data">{daily}</script>''', 'home')
 
     # все разделы
-    page('stihi/index.html', f'Стихотворения автора — {AUTHOR}', f'<section><div class="wrap"><h1 class="h">Стихотворения автора</h1><p class="sub">{plural(len(poems))} в {len(books)} разделах</p>{cards(books, "../")}</div></section>')
+    page('stihi/index.html', f'Стихотворения автора — {AUTHOR}', f'''<section><div class="wrap">
+{page_heading('Стихотворения автора', f'{plural(len(poems))} в {len(books)} разделах')}
+{cards(books, "../")}</div></section>''')
 
     # раздел и произведения
     for b in books:
         ps = b['poems']
         lst = ''.join(f'<li><a href="../../stihi/{p["id"]}/">{e(p["title"])}</a><time>{p["date"][:4]}</time></li>' for p in ps)
         page(f'razdel/{b["id"]}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
-<p class="crumb"><a href="../../stihi/">Все разделы</a></p><p class="k">{e(b["kicker"])}</p><h1 class="h">{e(b["title"])}</h1>
-<p class="sub">{plural(len(ps))}</p><ul class="rec list">{lst}</ul></div></section>''')
+<p class="crumb"><a href="../../stihi/">Все разделы</a></p>
+{page_heading(b['title'], plural(len(ps)), b['kicker'])}<ul class="rec list">{lst}</ul></div></section>''')
         for i, p in enumerate(ps):
             prev = f'<a class="pn" href="../{ps[i-1]["id"]}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
             nxt = f'<a class="pn r" href="../{ps[i+1]["id"]}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
@@ -278,16 +291,15 @@ def main():
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
-<p class="meta">{date_ru(p["date"])} · {e(p["rubric"])}</p>
-{publication_credit(source, p['date'][:4])}</article>
+{poem_credit(f'{date_ru(p["date"])} · {e(p["rubric"])}', source, p['date'][:4])}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # электронные книги
     publications = publication_index(allp)
     ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
     ebooks.sort(key=lambda b: b['year'])
-    page('knigi/index.html', f'Книги — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Книги</h1>
-<p class="sub">Изданные сборники: можно читать на сайте или скачать для электронной книги и телефона</p>
+    page('knigi/index.html', f'Книги — {AUTHOR}', f'''<section><div class="wrap narrow">
+{page_heading('Книги', 'Изданные сборники: можно читать на сайте или скачать для электронной книги и телефона')}
 {"".join(ebook_card(b, "../") for b in ebooks)}</div></section>''')
     for b in ebooks:
         ps, base = b['poems'], f'knigi/{b["slug"]}'
@@ -306,8 +318,7 @@ def main():
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"], path, source)}{note}
-<p class="meta">Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}</p>
-{publication_credit(source)}</article>
+{poem_credit(f'Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}', source)}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # песни, декламации, видео
@@ -318,8 +329,9 @@ def main():
     groups = [(t, g) for t, g in groups if g]
     toc = ''.join(f'<a class="chip" href="#g{i}">{e(t)} <b>{len(g)}</b></a>' for i, (t, g) in enumerate(groups))
     body = ''.join(f'<h2 id="g{i}">{e(t)}</h2>' + ''.join(song_html(x, '../') for x in g) for i, (t, g) in enumerate(groups))
-    page('pesni/index.html', f'Песни и декламации — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Песни и декламации</h1>
-<p class="sub">Песни на стихи Татьяны Давыдовой, авторское чтение и видео: {len(songs)} записей</p><p class="chips">{toc}</p>{body}</div></section>''')
+    page('pesni/index.html', f'Песни и декламации — {AUTHOR}', f'''<section><div class="wrap narrow">
+{page_heading('Песни и декламации', f'Песни на стихи Татьяны Давыдовой, авторское чтение и видео: {len(songs)} записей')}
+<p class="chips">{toc}</p>{body}</div></section>''')
     if (ROOT / 'media').exists():
         shutil.copytree(ROOT / 'media', OUT / 'media')
 
@@ -327,13 +339,13 @@ def main():
     vids = json.loads((SRC / 'videos.json').read_text(encoding='utf-8'))
     body = ''.join(f'<article class="song"><h3>{e(v["title"])}</h3><div class="video"><iframe src="https://www.youtube.com/embed/{e(v["id"])}?rel=0" '
                    f'title="{e(v["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article>' for v in vids)
-    page('video/index.html', f'Видео — {AUTHOR}', f'''<section><div class="wrap narrow"><h1 class="h">Видео</h1>
-<p class="sub">Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}</p>{body}
+    page('video/index.html', f'Видео — {AUTHOR}', f'''<section><div class="wrap narrow">
+{page_heading('Видео', f'Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}')}{body}
 <p><a class="more" href="{YOUTUBE}">Открыть канал на YouTube</a></p></div></section>''')
 
     # об авторе
     paras = about_html(about, poems, '../')
-    page('o-sebe/index.html', f'Об авторе — {AUTHOR}', f'<section><div class="wrap narrow"><h1 class="h">Об авторе</h1><div class="prose">{paras}</div></div></section>')
+    page('o-sebe/index.html', f'Об авторе — {AUTHOR}', f'<section><div class="wrap narrow">{page_heading("Об авторе")}<div class="prose">{paras}</div></div></section>')
 
     # поиск
     page('poisk/index.html', f'Поиск — {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>

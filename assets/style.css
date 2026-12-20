@@ -90,3 +90,16 @@ button.btn{cursor:pointer;font-family:var(--body)}
 .dl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:20px;margin-top:8px!important}.dl .chip:hover{border-color:var(--accent);color:var(--accent)}
 .epigraph{font-style:italic;text-align:right;color:var(--mute);margin:0 0 26px}.note{color:var(--mute);font-size:19px}
 @media(max-width:820px){.ebook{grid-template-columns:1fr;padding:20px 18px}.ebook img{max-width:220px;margin:0 auto;display:block}}
+@media screen{
+:root{--vignette:url(img/decor-spring.webp);--divider:url(img/divider-spring.webp)}
+:root[data-theme="winter"]{--vignette:url(img/decor-winter.webp);--divider:url(img/divider-winter.webp)}
+:root[data-theme="summer"]{--vignette:url(img/decor-summer.webp);--divider:url(img/divider-summer.webp)}
+:root[data-theme="autumn"]{--vignette:url(img/decor-autumn.webp);--divider:url(img/divider-autumn.webp)}
+.page-heading{display:grid;grid-template-columns:minmax(0,1fr) clamp(100px,20vw,236px);align-items:center;gap:12px 24px;margin-bottom:20px;overflow-wrap:anywhere}
+.page-heading .sub,.page-heading h1:last-child{margin-bottom:0}
+.page-heading::after{content:"";width:100%;height:clamp(56px,11vw,132px);background:var(--vignette) right center/contain no-repeat;mix-blend-mode:multiply;pointer-events:none}
+.poem-divider{width:min(62%,220px);height:46px;margin:0 auto 12px;background:var(--divider) center/contain no-repeat;mix-blend-mode:multiply;pointer-events:none}
+}
+@media screen and (max-width:480px){
+.page-heading{grid-template-columns:minmax(0,1fr) clamp(60px,23vw,105px);gap:8px 12px}
+}
