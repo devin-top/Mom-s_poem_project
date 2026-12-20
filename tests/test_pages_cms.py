@@ -73,7 +73,7 @@ class PagesCMS(unittest.TestCase):
             self.assertNotIn(cms, book)
             videos = (out / 'video/index.html').read_text(encoding='utf-8')
             self.assertIn(f'href="{cms}file/videos"', videos)
-            search = json.loads((out / 'assets/search.json').read_text(encoding='utf-8'))
+            search = json.loads((out / 'assets/search-index.json').read_text(encoding='utf-8'))
             self.assertEqual(search[:2], [
                 dict(u=f'stihi/{new_id}/', t='Снег и тепло', x=text),
                 dict(u=f'stihi/{old_id}/', t='Стихи: исправлено', x='Текст после правки'),

@@ -378,7 +378,7 @@
       loading = true;
       retry.hidden = true;
       qn.textContent = 'Загружаем поиск…';
-      fetch(root + 'assets/search.json', reloading ? { cache: 'reload' } : undefined).then(readJson).then(function (data) {
+      fetch(root + 'assets/search-index.json', reloading ? { cache: 'reload' } : undefined).then(readJson).then(function (data) {
         data.forEach(function (p) { p.nt = norm(p.t); p.nx = norm(p.x); });
         items = data;
         loading = false;

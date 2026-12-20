@@ -586,7 +586,7 @@ def main():
 <input id="q" class="q" type="search" autofocus>
 <p class="sub" id="qn" role="status" aria-live="polite"></p><button type="button" class="btn ghost" id="retry-search" hidden>Повторить</button>
 <ul class="rec list" id="res"></ul><button type="button" class="btn ghost" id="more" hidden></button></div></section>''')
-    (OUT / 'assets' / 'search.json').write_text(json.dumps(
+    (OUT / 'assets' / 'search-index.json').write_text(json.dumps(
         search_index(allp, ebooks, songs), ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
     (OUT / '.nojekyll').write_text('')
