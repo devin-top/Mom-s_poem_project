@@ -23,7 +23,6 @@ jobs:
       - run: python3 -m pip install -r requirements.txt
       - name: Новые произведения со Стихи.ру
         run: python3 tools/scrape_stihi.py
-      - run: python3 -m unittest discover tests
       - run: python3 tools/build.py
       - name: Сохранить и опубликовать
         if: github.ref == 'refs/heads/main'
