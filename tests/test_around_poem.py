@@ -27,6 +27,10 @@ class Recordings(unittest.TestCase):
         s = song('Песня', POEM)
         self.assertEqual(build.link_recordings([s], works), {'stihi/a/': [s], 'knigi/x/1/': [s]})
 
+    def test_poem_field_overrides_the_guess(self):
+        s = dict(song('Видео на песню "Хорошая"'), poem='b')
+        self.assertEqual(build.link_recordings([s], self.works), {'stihi/b/': [s]})
+
     def test_few_shared_lines_are_not_a_match(self):
         s = song('Попурри', POEM.split('\n')[0] + '\n' + '\n'.join(f'Чужая длинная строка {w}' for w in ('первая', 'вторая', 'третья')))
         self.assertEqual(build.link_recordings([s], self.works), {})

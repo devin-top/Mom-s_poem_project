@@ -157,6 +157,7 @@ def match_lines(text):
 
 def link_recordings(songs, works):
     """Находит для записей их стихотворения: по общим строкам текста, а если текста у записи нет — по названию в кавычках.
+    Поле poem в записи (id произведения из архива) задаёт пару вручную.
 
     works — [(ключ, название, текст)]; возвращает {ключ: [записи]}.
     """
@@ -182,6 +183,8 @@ def link_recordings(songs, works):
         quoted = re.search(r'["«](.+?)["»]', s['title'])
         if not keys and quoted:
             keys = by_title.get(title(quoted[1]), [])
+        if s.get('poem'):  # стихотворение указано в самой записи
+            keys = [k for k in keys if not k.startswith('stihi/')] + [k for k, _, _ in works if k == f'stihi/{s["poem"]}/']
         for key in keys:
             found.setdefault(key, []).append(s)
     return found
