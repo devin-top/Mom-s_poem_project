@@ -318,8 +318,16 @@
       verse.dataset.copyUrl = p.url;
       verse.dataset.copySource = p.source;
       verse.dataset.copyAuthor = p.author;
-      verse.innerHTML = p.text.split('\n\n').map(function (st) {
-        return '<div class="st">' + st.split('\n').map(function (l) { return '<span class="l">' + l.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</span>'; }).join('') + '</div>';
+      var isYear = function (l) { return /^(?:19|20)\d\d(?:, (?:19|20)\d\d)*\.?$/.test(l.trim()); };
+      var sts = p.text.split('\n\n').map(function (st) {
+        return st.split('\n').filter(function (l) { return l.trim(); });
+      }).filter(function (st) { return st.length; });
+      var last = sts[sts.length - 1];
+      if (last && last.length > 1 && isYear(last[last.length - 1])) sts.push([last.pop()]);
+      last = sts[sts.length - 1];
+      var year = sts.length > 1 && last.length === 1 && isYear(last[0]) ? sts.length - 1 : -1;
+      verse.innerHTML = sts.map(function (st, i) {
+        return '<div class="st' + (i === year ? ' yr' : '') + '">' + st.map(function (l) { return '<span class="l">' + l.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</span>'; }).join('') + '</div>';
       }).join('');
       box.querySelector('a').href = 'stihi/' + p.id + '/';
     }
