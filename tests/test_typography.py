@@ -12,6 +12,15 @@ class Typography(unittest.TestCase):
         self.assertEqual(build.typo('уже — тире, слово—слово'), 'уже\u00a0– тире, слово–слово')
         self.assertEqual(build.typo('- Привет\nлета,–\nОткроются'), '– Привет\nлета,–\nОткроются')
 
+    def test_straight_quotes_become_guillemets(self):
+        self.assertEqual(build.typo('"Поговори со мной..." Муз. ("шутка")\n"Нищий духом»'), '«Поговори со мной...» Муз. («шутка»)\n«Нищий духом»')
+
+    def test_trailing_year_is_separate_line(self):
+        for text in ['Строка\nВторая\n2014', 'Строка\nВторая\n\n2012, 2025.']:
+            self.assertIn('<div class="st yr"><span class="l">20', build.verse(text))
+        for text in ['2014', 'Строка\nВ 2014 году', 'Строка\n\n1914–1918']:
+            self.assertNotIn('yr', build.verse(text))
+
     def test_hyphens_ranges_and_rules_stay(self):
         for s in ['Зимушка-зима', 'кто-то :-)', '1914–1918', '- - - - -', '--------', 'уже\u00a0– тире']:
             self.assertEqual(build.typo(s), s)

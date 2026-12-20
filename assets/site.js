@@ -45,7 +45,6 @@
     var html = document.createElement('div');
     ranges.forEach(function (range) {
       var fragment = range.cloneContents();
-      fragment.querySelectorAll('.cms-action').forEach(function (action) { action.remove(); });
       if (ranges.length === 1) {
         html.append(fragment);
       } else {
@@ -337,7 +336,7 @@
     var res = document.getElementById('res'), qn = document.getElementById('qn'), items = null;
     var more = document.getElementById('more'), retry = document.getElementById('retry-search');
     var loading = false;
-    var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/\u00a0/g, ' ').replace(/[–—]/g, '-'); };
+    var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/\u00a0/g, ' ').replace(/[–—]/g, '-').replace(/[«»„“”]/g, '"'); };
     var esc = function (s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
     var run = function () {
       var s = norm(q.value.trim()).replace(/ +- +/g, ' - ');

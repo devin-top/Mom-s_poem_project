@@ -63,18 +63,8 @@ SONG_SECTIONS = [
 e = html.escape
 
 
-def cms_link(path, label, title='', *, inline=False):
-    accessible_name = f' aria-label="{e(label + ": " + title)}"' if title else ''
-    link = (f'<a href="{CMS}{quote(path)}" target="_blank"'
-            f' rel="nofollow noopener"{accessible_name}>{e(label)}</a>')
-    if inline:
-        return f' <span class="cms-action"><span aria-hidden="true">·&nbsp;</span>{link}</span>'
-    return f'<p class="cms-action">{link}</p>'
-
-
-def metadata_line(meta, edit=''):
-    classes = 'meta editable-meta' if edit else 'meta'
-    return f'<p class="{classes}">{meta}{edit}</p>'
+def metadata_line(meta):
+    return f'<p class="meta">{meta}</p>'
 
 
 def validate_poem(p):
@@ -90,10 +80,11 @@ def validate_poem(p):
 
 
 def typo(s):
-    """Среднее тире вместо дефиса или длинного тире между словами, в начале реплики и в конце строки. Исходные файлы не меняются."""
+    """Среднее тире вместо дефиса или длинного тире между словами, в начале реплики и в конце строки; «ёлочки» вместо прямых кавычек. Исходные файлы не меняются."""
     s = re.sub(r'(?<=[^\s\-–—]) +[-–—](?: +(?=[^\s\-–—])| *$)', lambda m: '\u00a0–' + ' ' * m[0].endswith(' ') * (m.end() < len(s) and s[m.end()] != '\n'), s, flags=re.M)
     s = re.sub(r'^[-–—] +(?=[^\s\-–—])', '– ', s, flags=re.M)
-    return re.sub(r'(?<=[,.!?…])-(?= |$)', '–', s, flags=re.M).replace('—', '–')
+    s = re.sub(r'(?<=[,.!?…])-(?= |$)', '–', s, flags=re.M).replace('—', '–')
+    return re.sub(r'(?:^|(?<=[\s(\[«–-]))"(?=\S)', '«', s, flags=re.M).replace('"', '»')
 
 
 def polish(p):
@@ -164,8 +155,7 @@ def song_html(p, r):
         media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
     media += song_audio(p, r)
     text = f'<details><summary>Текст</summary>{verse(p["text"])}</details>' if p['text'].strip() else ''
-    edit = cms_link(f'collection/songs/entry/content/songs/{p["filename"]}', 'изменить', p['title'], inline=True)
-    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}{metadata_line(date_ru(p["date"]), edit)}</article>'
+    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}{metadata_line(date_ru(p["date"]))}</article>'
 
 
 def date_ru(d):
@@ -262,12 +252,19 @@ def archive_copy_author(text):
     return FULL_AUTHOR
 
 
+YEAR_LINE = re.compile(r'(?:19|20)\d\d(?:, (?:19|20)\d\d)*\.?')
+
+
 def verse(text, path='', source='', author=FULL_AUTHOR):
     out = []
     for stanza in text.split('\n\n'):
-        lines = ''.join(f'<span class="l">{e(l)}</span>' for l in stanza.split('\n') if l.strip())
+        lines = [l for l in stanza.split('\n') if l.strip()]
         if lines:
-            out.append(f'<div class="st">{lines}</div>')
+            out.append(lines)
+    if out and len(out[-1]) > 1 and YEAR_LINE.fullmatch(out[-1][-1].strip()):
+        out.append([out[-1].pop()])
+    year = len(out) - 1 if len(out) > 1 and len(out[-1]) == 1 and YEAR_LINE.fullmatch(out[-1][0].strip()) else -1
+    out = [f'<div class="st{" yr" * (i == year)}">' + ''.join(f'<span class="l">{e(l)}</span>' for l in st) + '</div>' for i, st in enumerate(out)]
     copy_attrs = ''
     if path:
         copy_attrs = f' data-path="{e(path)}" data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{e(author)}"'
@@ -295,9 +292,9 @@ def publication_credit(source, fallback_year='', certificate=''):
     return f'<div class="publication">{credit}</div>'
 
 
-def poem_credit(meta, source, fallback_year='', certificate='', *, edit=''):
+def poem_credit(meta, source, fallback_year='', certificate=''):
     return ('<div class="poem-divider" aria-hidden="true"></div>'
-            f'{metadata_line(meta, edit)}{publication_credit(source, fallback_year, certificate)}')
+            f'{metadata_line(meta)}{publication_credit(source, fallback_year, certificate)}')
 
 
 def publication_key(poem):
@@ -361,8 +358,9 @@ def hero_image(season=''):
     return f'assets/img/hero{"" if season == "spring" else "-" + season}.jpg'
 
 
-def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image='', anywhere=False):
-    """anywhere — страница показывается по любому адресу (404): ссылки от корня сайта, в карту сайта не входит."""
+def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image='', anywhere=False, edit=''):
+    """anywhere — страница показывается по любому адресу (404): ссылки от корня сайта, в карту сайта не входит.
+    edit — куда в редакторе ведёт ссылка «Редактор сайта» внизу этой страницы."""
     url = PUBLIC_SITE + path.removesuffix('index.html')
     if not anywhere:
         PAGES.append(url)
@@ -388,7 +386,8 @@ def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image='', anywhere=Fa
 <button type="button" class="up" hidden>↑ Наверх</button>
 <footer><div class="wrap"><p><a href="{r}izbrannoe/">Избранное</a></p><p class="theme-picker" hidden><label for="theme">Оформление:</label>
 <select id="theme"><option value="auto">по времени года</option>{themes}</select><button type="button" data-toggle="mode" hidden></button></p>
-© {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
+<p>© {FULL_AUTHOR}. Все права на произведения принадлежат автору.</p>
+<p class="cms"><a href="{CMS}{quote(edit)}" target="_blank" rel="nofollow noopener">Редактор сайта</a></p></div></footer>
 <script src="{r}assets/site.js"></script></body></html>'''
     f = OUT / path
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -505,8 +504,7 @@ def main():
     page('stihi/index.html', f'Стихотворения автора – {AUTHOR}', f'''<section><div class="wrap">
 {page_heading('Стихотворения автора', f'{plural(len(poems))} в {len(books)} разделах')}
 <p class="chips"><a class="chip" href="alfavit/">По алфавиту</a><a class="chip" href="gody/">По годам</a></p>
-{cms_link('collection/poems/new', 'Добавить произведение')}
-{cards(books, "../")}</div></section>''')
+{cards(books, "../")}</div></section>''', edit='collection/poems')
     index_page('stihi/alfavit/index.html', 'Стихи по алфавиту', f'{plural(len(allp))} по первой букве названия', by_alphabet(allp))
     index_page('stihi/gody/index.html', 'Стихи по годам', f'{plural(len(allp))} по дате произведения, от новых к ранним', by_year(allp))
 
@@ -535,13 +533,12 @@ def main():
             path = f'stihi/{p["id"]}/'
             source = p.get('source', '')
             meta = date_ru(p['date']) + (f' · {e(p["rubric"])}' if p['rubric'] else '')
-            edit = cms_link(f'collection/poems/entry/content/poems/{p["filename"]}', 'изменить', p['title'], inline=True)
             page(f'{path}index.html', f'{p["title"]} – {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big">{TOOLS}
 <h1 class="h">{e(p["title"])}</h1>{listen(records.get(path, ()), "../../")}{verse(p["text"], path, source, archive_copy_author(p['text']))}
-{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}{actions(source)}</article>
-<div class="pager">{prev}{nxt}</div>{read_next(ps, i)}</div></section>''', cls='read', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])))
+{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '')}{actions(source)}</article>
+<div class="pager">{prev}{nxt}</div>{read_next(ps, i)}</div></section>''', cls='read', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])), edit=f'collection/poems/entry/content/poems/{p["filename"]}')
 
     # электронные книги
     publications = publication_index(allp)
@@ -590,7 +587,7 @@ def main():
     body = ''.join(f'<h2 id="g{i}">{e(t)}</h2>' + ''.join(song_html(x, '../') for x in g) for i, (t, g) in enumerate(groups))
     page('pesni/index.html', f'Песни и прочее – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Песни и прочее', f'Песни на стихи Татьяны Давыдовой, декламации, стихи и музыка, видео: {len(songs)} записей')}
-<p class="chips">{toc}</p>{body}</div></section>''')
+<p class="chips">{toc}</p>{body}</div></section>''', edit='collection/songs')
     if (ROOT / 'media').exists():
         shutil.copytree(ROOT / 'media', OUT / 'media')
 
@@ -602,9 +599,8 @@ def main():
                    f'title="{e(v["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article>' for v in vids)
     page('video/index.html', f'Видео – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Видео', f'Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}')}
-{cms_link('file/videos', 'Изменить список видео')}
 {body}
-<p><a class="more" href="{YOUTUBE}">Открыть канал на YouTube</a></p></div></section>''')
+<p><a class="more" href="{YOUTUBE}">Открыть канал на YouTube</a></p></div></section>''', edit='file/videos')
 
     # об авторе
     paras = about_html(about, poems, '../')
