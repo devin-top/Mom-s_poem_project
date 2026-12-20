@@ -1,4 +1,4 @@
-import contextlib, io, json, pathlib, sys, tempfile, unittest
+import contextlib, io, json, pathlib, re, sys, tempfile, unittest
 from unittest.mock import patch
 
 import yaml
@@ -78,3 +78,13 @@ class PagesCMS(unittest.TestCase):
         _, sections = build.load()
         self.assertEqual({b['id']: [p['id'] for p in b['poems']] for b in sections},
                          {b['id']: b['poems'] for b in books})
+
+    def test_song_video_accepts_youtube_embed_query_parameters(self):
+        config = yaml.safe_load((build.ROOT / '.pages.yml').read_text(encoding='utf-8'))
+        songs = next(c for c in config['content'] if c['name'] == 'songs')
+        pattern = next(f['pattern'] for f in songs['fields'] if f['name'] == 'video')
+        embed = 'https://www.youtube.com/embed/fZzLSKx10_8'
+        for suffix in ('', '?rel=0', '?feature=oembed', '?start=90', '?start=90&rel=0'):
+            with self.subTest(suffix=suffix):
+                self.assertRegex(embed + suffix, pattern)
+        self.assertIsNone(re.fullmatch(pattern, 'https://www.youtube.com.example.org/embed/fZzLSKx10_8'))

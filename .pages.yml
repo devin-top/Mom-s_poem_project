@@ -105,7 +105,7 @@ content:
         label: Ссылка на встраиваемое видео YouTube
         type: string
         description: Например, https://www.youtube.com/embed/XXXXXXXXXXX
-        pattern: '^https://www\.youtube\.com/embed/[A-Za-z0-9_-]{11}(\?rel=0)?$'
+        pattern: '^https://www\.youtube\.com/embed/[A-Za-z0-9_-]{11}(\?[A-Za-z0-9._~!$&''()*+,;=:@/?%-]+)?$'
       - { name: body, label: Текст песни (необязательно), type: text }
 
   - name: videos
