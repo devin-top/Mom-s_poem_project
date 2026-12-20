@@ -106,6 +106,11 @@ content:
         type: string
         description: Например, https://www.youtube.com/embed/XXXXXXXXXXX
         pattern: '^https://www\.youtube\.com/embed/[A-Za-z0-9_-]{11}(\?[A-Za-z0-9._~!$&''()*+,;=:@/?%-]+)?$'
+      - name: poem
+        label: Стихотворение, у которого показывать запись
+        type: string
+        description: Необязательно. Сайт сам находит стихотворение по тексту записи. Если нашёл не то, укажите конец адреса его страницы, например 2015-10-28-8812
+        pattern: '^[A-Za-z0-9-]+$'
       - { name: body, label: Текст песни (необязательно), type: text }
 
   - name: videos
