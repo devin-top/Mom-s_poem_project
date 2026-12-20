@@ -169,6 +169,54 @@
   });
 
   // избранное: хранится в браузере читателя
+  // Прочитанное хранится на устройстве читателя: seen — адреса открытых страниц, last — где остановились в архиве и в книге.
+  function stored(key, value) {
+    try {
+      if (value !== undefined) localStorage.setItem(key, JSON.stringify(value));
+      return JSON.parse(localStorage.getItem(key));
+    } catch (err) { return value || null; }
+  }
+  var opened = document.querySelector('.read .verse[data-path]');
+  function remember() {
+    if (!opened) return;
+    var here = opened.dataset.path, seen = stored('seen');
+    if (!Array.isArray(seen)) seen = [];
+    if (seen.indexOf(here) < 0) stored('seen', seen.concat(here));
+    var last = stored('last') || {}, book = here.indexOf('knigi/') === 0 && document.querySelector('.crumb a');
+    last[book ? 'book' : 'poem'] = { path: here, title: document.querySelector('h1').textContent, book: book ? book.textContent : '' };
+    stored('last', last);
+  }
+  function markSeen() {
+    var seen = stored('seen'), base = new URL(root || './', location.href).pathname;
+    seen = Array.isArray(seen) ? seen : [];
+    document.querySelectorAll('.rec a').forEach(function (a) {
+      var path = a.pathname.indexOf(base) === 0 ? a.pathname.slice(base.length) : '';
+      a.classList.toggle('seen', seen.indexOf(path) >= 0 && !a.closest('#favs, #resume'));
+    });
+  }
+  var resume = document.getElementById('resume');
+  function showResume() {
+    if (!resume) return;
+    var last = stored('last') || {}, list = resume.querySelector('ul');
+    list.textContent = '';
+    [last.poem, last.book].forEach(function (item) {
+      if (!item || typeof item.path !== 'string' || !/^(stihi|knigi)\/[A-Za-z0-9\/-]+\/$/.test(item.path)) return;
+      var li = document.createElement('li'), a = document.createElement('a'), note = document.createElement('small');
+      a.href = root + item.path;
+      a.textContent = item.title || 'Открыть';
+      note.textContent = item.book ? 'книга «' + item.book + '»' : 'стихи';
+      li.append(a, note);
+      list.append(li);
+    });
+    resume.hidden = !list.children.length;
+  }
+  if (resume) resume.querySelector('.forget').addEventListener('click', function () {
+    try { localStorage.removeItem('seen'); localStorage.removeItem('last'); } catch (err) {}
+    showResume();
+    markSeen();
+  });
+  window.addEventListener('pageshow', function () { remember(); showResume(); markSeen(); });
+
   function favs(save) {
     try {
       if (save) localStorage.setItem('favorites', JSON.stringify(save));
