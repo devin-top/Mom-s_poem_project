@@ -90,10 +90,10 @@ def validate_poem(p):
 
 
 def typo(s):
-    """Тире вместо дефиса или короткого тире между словами, в начале реплики и в конце строки. Исходные файлы не меняются."""
-    s = re.sub(r'(?<=[^\s\-–—]) +[-–](?: +(?=[^\s\-–—])| *$)', lambda m: '\u00a0—' + ' ' * m[0].endswith(' ') * (m.end() < len(s) and s[m.end()] != '\n'), s, flags=re.M)
-    s = re.sub(r'^[-–] +(?=[^\s\-–—])', '— ', s, flags=re.M)
-    return re.sub(r'(?<=[,.!?…])[-–](?= |$)', '—', s, flags=re.M)
+    """Среднее тире вместо дефиса или длинного тире между словами, в начале реплики и в конце строки. Исходные файлы не меняются."""
+    s = re.sub(r'(?<=[^\s\-–—]) +[-–—](?: +(?=[^\s\-–—])| *$)', lambda m: '\u00a0–' + ' ' * m[0].endswith(' ') * (m.end() < len(s) and s[m.end()] != '\n'), s, flags=re.M)
+    s = re.sub(r'^[-–—] +(?=[^\s\-–—])', '– ', s, flags=re.M)
+    return re.sub(r'(?<=[,.!?…])-(?= |$)', '–', s, flags=re.M).replace('—', '–')
 
 
 def polish(p):
@@ -405,7 +405,7 @@ def index_page(path, title, subtitle, groups):
         f'<h2 id="g{i}">{e(name)}</h2><ul class="rec list">'
         + ''.join(f'<li><a href="../{p["id"]}/">{e(p["title"])}</a><time>{e(note)}</time></li>' for p, note in items) + '</ul>'
         for i, (name, items) in enumerate(groups))
-    page(path, f'{title} — {AUTHOR}', f'''<section><div class="wrap narrow">
+    page(path, f'{title} – {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../">Все разделы</a></p>
 {page_heading(title, subtitle)}<p class="chips">{toc}</p>{body}</div></section>''', desc=f'{title}: {subtitle}.')
 
@@ -489,7 +489,7 @@ def main():
     daily = json.dumps(pools, ensure_ascii=False).replace('</', '<\\/')
     about = typo((SRC / 'about.txt').read_text(encoding='utf-8'))
     welcome = about.split('Первые стихотворения')[0].strip()
-    page('index.html', f'{AUTHOR} — С душою от сердца. Стихотворения разных лет', f'''
+    page('index.html', f'{AUTHOR} – С душою от сердца. Стихотворения разных лет', f'''
 <div class="hero"><div class="wrap"><div class="in"><h1>С душою<br>от сердца <small>Стихотворения разных лет</small></h1>
 <p class="sub">Творчество Татьяны Давыдовой</p>
 <p class="epi">«Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?»</p>
@@ -505,7 +505,7 @@ def main():
 <script type="application/json" id="daily-data">{daily}</script>''', 'home')
 
     # все разделы
-    page('stihi/index.html', f'Стихотворения автора — {AUTHOR}', f'''<section><div class="wrap">
+    page('stihi/index.html', f'Стихотворения автора – {AUTHOR}', f'''<section><div class="wrap">
 {page_heading('Стихотворения автора', f'{plural(len(poems))} в {len(books)} разделах')}
 <p class="chips"><a class="chip" href="alfavit/">По алфавиту</a><a class="chip" href="gody/">По годам</a></p>
 {cms_link('collection/poems/new', 'Добавить произведение')}
@@ -528,7 +528,7 @@ def main():
     for b in books:
         ps = b['poems']
         lst = ''.join(f'<li><a href="../../stihi/{p["id"]}/">{e(p["title"])}</a><time>{p["date"][:4]}</time></li>' for p in ps)
-        page(f'razdel/{b["id"]}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+        page(f'razdel/{b["id"]}/index.html', f'{b["title"]} – {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../../stihi/">Все разделы</a></p>
 {page_heading(b['title'], plural(len(ps)), b['kicker'])}<ul class="rec list">{lst}</ul></div></section>''',
              desc=f'«{b["title"]}»: {plural(len(ps))} Татьяны Давыдовой.', image=hero_image(season.get(b['id'])))
@@ -539,7 +539,7 @@ def main():
             source = p.get('source', '')
             meta = date_ru(p['date']) + (f' · {e(p["rubric"])}' if p['rubric'] else '')
             edit = cms_link(f'collection/poems/entry/content/poems/{p["filename"]}', 'изменить', p['title'], inline=True)
-            page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap reading">
+            page(f'{path}index.html', f'{p["title"]} – {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big">{TOOLS}
 <h1 class="h">{e(p["title"])}</h1>{listen(records.get(path, ()), "../../")}{verse(p["text"], path, source, archive_copy_author(p['text']))}
@@ -548,13 +548,13 @@ def main():
 
     # электронные книги
     publications = publication_index(allp)
-    page('knigi/index.html', f'Книги — {AUTHOR}', f'''<section><div class="wrap narrow">
+    page('knigi/index.html', f'Книги – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Книги', 'Изданные сборники: можно читать на сайте или скачать для электронной книги и телефона')}
 {"".join(ebook_card(b, "../") for b in ebooks)}</div></section>''')
     for b in ebooks:
         ps, base = b['poems'], f'knigi/{b["slug"]}'
         lst = ''.join(f'<li><a href="{i + 1}/">{e(p["title"])}</a></li>' for i, p in enumerate(ps))
-        page(f'{base}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+        page(f'{base}/index.html', f'{b["title"]} – {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../">Все книги</a></p>{ebook_card(b, "../../", False)}<h2>Содержание</h2><ul class="rec list">{lst}</ul></div></section>''')
         for i, p in enumerate(ps):
             prev = f'<a class="pn" href="../{i}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
@@ -564,7 +564,7 @@ def main():
             note = f'<p class="note">{e(p["note"])}</p>' if p['note'] else ''
             source = publications.get(publication_key(p), '')
             path = f'{base}/{i + 1}/'
-            page(f'{path}index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap reading">
+            page(f'{path}index.html', f'{p["title"]} – {b["title"]}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
 <article class="poem big">{TOOLS}
 <h1 class="h">{e(p["title"])}</h1>{sub}{epi}{listen(records.get(path, ()), "../../../")}{verse(p["text"], path, source)}{note}
@@ -572,15 +572,15 @@ def main():
 <div class="pager">{prev}{nxt}</div></div></section>''', cls='read', desc=excerpt(p['text']))
 
     # избранное читателя хранится в его браузере
-    page('izbrannoe/index.html', f'Избранное — {AUTHOR}', f'''<section><div class="wrap narrow">
+    page('izbrannoe/index.html', f'Избранное – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Избранное', 'Стихи, которые вы отметили на этом устройстве')}
 <ul class="rec list" id="favs"></ul><p id="favs-empty">Здесь пока пусто. Откройте любое стихотворение и нажмите «В избранное» под текстом.</p>
 </div></section>''')
 
     # страница для несуществующих адресов: GitHub Pages показывает 404.html из корня сайта
-    page('404.html', f'Страница не найдена — {AUTHOR}', f'''<section><div class="wrap narrow">
+    page('404.html', f'Страница не найдена – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Страница не найдена', 'По этому адресу ничего нет: возможно, ссылка устарела или в ней опечатка')}
-<p>Все произведения на месте — их можно найти по разделам, по алфавиту или поиском.</p>
+<p>Все произведения на месте – их можно найти по разделам, по алфавиту или поиском.</p>
 <p><a class="btn" href="{urllib.parse.urlsplit(PUBLIC_SITE).path}stihi/">Читать стихи</a><a class="btn ghost" href="{urllib.parse.urlsplit(PUBLIC_SITE).path}poisk/">Поиск</a><a class="btn ghost" href="{urllib.parse.urlsplit(PUBLIC_SITE).path}">На главную</a></p>
 </div></section>''', anywhere=True)
 
@@ -591,7 +591,7 @@ def main():
     groups = [(t, g) for t, g in groups if g]
     toc = ''.join(f'<a class="chip" href="#g{i}">{e(t)} <b>{len(g)}</b></a>' for i, (t, g) in enumerate(groups))
     body = ''.join(f'<h2 id="g{i}">{e(t)}</h2>' + ''.join(song_html(x, '../') for x in g) for i, (t, g) in enumerate(groups))
-    page('pesni/index.html', f'Песни и прочее — {AUTHOR}', f'''<section><div class="wrap narrow">
+    page('pesni/index.html', f'Песни и прочее – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Песни и прочее', f'Песни на стихи Татьяны Давыдовой, декламации, стихи и музыка, видео: {len(songs)} записей')}
 <p class="chips">{toc}</p>{body}</div></section>''')
     if (ROOT / 'media').exists():
@@ -603,7 +603,7 @@ def main():
         v['title'] = typo(v['title'])
     body = ''.join(f'<article class="song"><h3>{e(v["title"])}</h3><div class="video"><iframe src="https://www.youtube.com/embed/{e(v["id"])}?rel=0" '
                    f'title="{e(v["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article>' for v in vids)
-    page('video/index.html', f'Видео — {AUTHOR}', f'''<section><div class="wrap narrow">
+    page('video/index.html', f'Видео – {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Видео', f'Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}')}
 {cms_link('file/videos', 'Изменить список видео')}
 {body}
@@ -611,10 +611,10 @@ def main():
 
     # об авторе
     paras = about_html(about, poems, '../')
-    page('o-sebe/index.html', f'Об авторе — {AUTHOR}', f'<section><div class="wrap narrow">{page_heading("Об авторе")}<div class="prose">{paras}</div></div></section>')
+    page('o-sebe/index.html', f'Об авторе – {AUTHOR}', f'<section><div class="wrap narrow">{page_heading("Об авторе")}<div class="prose">{paras}</div></div></section>')
 
     # поиск
-    page('poisk/index.html', f'Поиск — {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>
+    page('poisk/index.html', f'Поиск – {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>
 <label class="search-label" for="q">Слово или строчка из стихотворения, книги или песни</label>
 <input id="q" class="q" type="search" autofocus>
 <p class="sub" id="qn" role="status" aria-live="polite"></p><button type="button" class="btn ghost" id="retry-search" hidden>Повторить</button>
