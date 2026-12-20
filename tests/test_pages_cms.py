@@ -25,13 +25,20 @@ class PagesCMS(unittest.TestCase):
                       'date: 2026-10-16\ntime: "22:13"\n'
                       'source: https://stihi.ru/2026/10/16/6940\n---\nТекст после правки\n')
             (src / 'poems' / f'{new_id}.md').write_bytes(new.replace('\n', '\r\n').encode())
-            (src / 'poems' / f'{old_id}.md').write_text(edited, encoding='utf-8')
+            (src / 'poems' / 'Стихи #1.md').write_text(edited, encoding='utf-8')
             (src / 'books.json').write_text(json.dumps([
                 dict(id='0', title='Без раздела', poems=[old_id]),
                 dict(id='2', title='Зима', poems=[]),
             ]), encoding='utf-8')
             (src / 'about.txt').write_text('Об авторе.', encoding='utf-8')
             (src / 'videos.json').write_text('[]', encoding='utf-8')
+            (src / 'ebooks').mkdir()
+            (src / 'ebooks/book.json').write_text(json.dumps(dict(
+                slug='book', title='Книга', sub='Сборник', year=2026, about='Описание',
+                publisher='Издательство', isbn='123', poems=[
+                    dict(title='Стихи: исправлено', text='Текст после правки', sub='', epi='', note=''),
+                ],
+            )), encoding='utf-8')
             (src / 'songs').mkdir()
             (src / 'songs/site-2027-01-12-181234.md').write_text(
                 '---\ntitle: Новая песня\ndate: 2027-01-12\nsection: Песни на мои стихи\n'
@@ -55,6 +62,16 @@ class PagesCMS(unittest.TestCase):
             archive = (out / 'stihi' / old_id / 'index.html').read_text(encoding='utf-8')
             self.assertIn('№126101606940', archive)
             self.assertIn('Текст после правки', archive)
+            cms = 'https://app.pagescms.org/github/devin-top/Mom-s_poem_project/main/'
+            self.assertIn(f'href="{cms}collection/poems/entry/content/poems/'
+                          '%D0%A1%D1%82%D0%B8%D1%85%D0%B8%20%231.md" target="_blank" rel="nofollow noopener"', archive)
+            self.assertIn(f'href="{cms}collection/poems/entry/content/poems/{new_id}.md"', rendered)
+            catalog = (out / 'stihi/index.html').read_text(encoding='utf-8')
+            self.assertIn(f'href="{cms}collection/poems/new"', catalog)
+            book = (out / 'knigi/book/1/index.html').read_text(encoding='utf-8')
+            self.assertNotIn(cms, book)
+            videos = (out / 'video/index.html').read_text(encoding='utf-8')
+            self.assertIn(f'href="{cms}file/videos"', videos)
             search = json.loads((out / 'assets/search.json').read_text(encoding='utf-8'))
             self.assertEqual(search, [
                 dict(i=new_id, t='Снег и тепло', x=text),
@@ -64,6 +81,7 @@ class PagesCMS(unittest.TestCase):
             self.assertIn('Новая песня', songs)
             self.assertIn('src="../media/audio/primer.mp3"', songs)
             self.assertIn('src="../media/audio/2027/01/primer.mp3"', songs)
+            self.assertIn(f'href="{cms}collection/songs/entry/content/songs/site-2027-01-12-181234.md"', songs)
 
     def test_configuration_matches_archive(self):
         config = yaml.safe_load((build.ROOT / '.pages.yml').read_text(encoding='utf-8'))
