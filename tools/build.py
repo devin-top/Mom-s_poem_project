@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
-import datetime, html, json, pathlib, random, re, shutil
+import datetime, html, json, pathlib, random, re, shutil, urllib.parse
 from urllib.parse import quote
 
 from poems import read_poem, read_poems
@@ -331,16 +331,19 @@ def hero_image(season=''):
     return f'assets/img/hero{"" if season == "spring" else "-" + season}.jpg'
 
 
-def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image=''):
+def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image='', anywhere=False):
+    """anywhere — страница показывается по любому адресу (404): ссылки от корня сайта, в карту сайта не входит."""
     url = PUBLIC_SITE + path.removesuffix('index.html')
-    PAGES.append(url)
+    if not anywhere:
+        PAGES.append(url)
     depth = len(pathlib.PurePosixPath(path).parts) - 1
-    r = '../' * depth
+    r = urllib.parse.urlsplit(PUBLIC_SITE).path if anywhere else '../' * depth
+    robots = '<meta name="robots" content="noindex">' if anywhere else ''
     nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('poisk/', 'Поиск')])
     themes = ''.join(f'<option value="{season}">{label}</option>' for season, (_, label) in SEASONS.items())
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)}</title>
+<title>{e(title)}</title>{robots}
 <meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">
 <meta property="og:type" content="{'website' if path == 'index.html' else 'article'}"><meta property="og:site_name" content="{e(SITE_NAME)}"><meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}">
@@ -359,6 +362,38 @@ def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image=''):
     f = OUT / path
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(doc, encoding='utf-8')
+
+
+def index_page(path, title, subtitle, groups):
+    """Указатель: groups — [(название группы, [(произведение, подпись справа)])]."""
+    toc = ''.join(f'<a class="chip" href="#g{i}">{e(name)} <b>{len(items)}</b></a>' for i, (name, items) in enumerate(groups))
+    body = ''.join(
+        f'<h2 id="g{i}">{e(name)}</h2><ul class="rec list">'
+        + ''.join(f'<li><a href="../{p["id"]}/">{e(p["title"])}</a><time>{e(note)}</time></li>' for p, note in items) + '</ul>'
+        for i, (name, items) in enumerate(groups))
+    page(path, f'{title} — {AUTHOR}', f'''<section><div class="wrap narrow">
+<p class="crumb"><a href="../">Все разделы</a></p>
+{page_heading(title, subtitle)}<p class="chips">{toc}</p>{body}</div></section>''', desc=f'{title}: {subtitle}.')
+
+
+def alphabet_key(title):
+    return re.sub(r'^[^0-9a-zа-я]+', '', title.lower().replace('ё', 'е'))
+
+
+def by_alphabet(poems):
+    groups = {}
+    for p in sorted(poems, key=lambda p: (alphabet_key(p['title']), p['date'])):
+        first = alphabet_key(p['title'])[:1].upper()
+        groups.setdefault(first or '…', []).append((p, p['date'][:4]))
+    return sorted(groups.items(), key=lambda g: (not 'А' <= g[0] <= 'Я', g[0]))
+
+
+def by_year(poems):
+    groups = {}
+    for p in sorted(poems, key=lambda p: (p['date'], p.get('time', '')), reverse=True):
+        day, month = int(p['date'][8:]), MONTHS[int(p['date'][5:7]) - 1]
+        groups.setdefault(p['date'][:4], []).append((p, f'{day} {month}'))
+    return list(groups.items())
 
 
 def page_heading(title, subtitle='', kicker=''):
@@ -430,8 +465,11 @@ def main():
     # все разделы
     page('stihi/index.html', f'Стихотворения автора — {AUTHOR}', f'''<section><div class="wrap">
 {page_heading('Стихотворения автора', f'{plural(len(poems))} в {len(books)} разделах')}
+<p class="chips"><a class="chip" href="alfavit/">По алфавиту</a><a class="chip" href="gody/">По годам</a></p>
 {cms_link('collection/poems/new', 'Добавить произведение')}
 {cards(books, "../")}</div></section>''')
+    index_page('stihi/alfavit/index.html', 'Стихи по алфавиту', f'{plural(len(allp))} по первой букве названия', by_alphabet(allp))
+    index_page('stihi/gody/index.html', 'Стихи по годам', f'{plural(len(allp))} по дате произведения, от новых к ранним', by_year(allp))
 
     songs = load_songs()
     ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
@@ -493,6 +531,13 @@ def main():
 {page_heading('Избранное', 'Стихи, которые вы отметили на этом устройстве')}
 <ul class="rec list" id="favs"></ul><p id="favs-empty">Здесь пока пусто. Откройте любое стихотворение и нажмите «В избранное» под текстом.</p>
 </div></section>''')
+
+    # страница для несуществующих адресов: GitHub Pages показывает 404.html из корня сайта
+    page('404.html', f'Страница не найдена — {AUTHOR}', f'''<section><div class="wrap narrow">
+{page_heading('Страница не найдена', 'По этому адресу ничего нет: возможно, ссылка устарела или в ней опечатка')}
+<p>Все произведения на месте — их можно найти по разделам, по алфавиту или поиском.</p>
+<p><a class="btn" href="{urllib.parse.urlsplit(PUBLIC_SITE).path}stihi/">Читать стихи</a><a class="btn ghost" href="{urllib.parse.urlsplit(PUBLIC_SITE).path}poisk/">Поиск</a><a class="btn ghost" href="{urllib.parse.urlsplit(PUBLIC_SITE).path}">На главную</a></p>
+</div></section>''', anywhere=True)
 
     # песни, декламации, видео
     known = [k for k, _ in SONG_SECTIONS]
