@@ -255,8 +255,7 @@ def archive_copy_author(text):
 YEAR_LINE = re.compile(r'(?:19|20)\d\d(?:, (?:19|20)\d\d)*\.?')
 
 
-def verse(text, path='', source='', author=FULL_AUTHOR, shown_year=''):
-    """shown_year — год, который страница и так показывает под текстом: такой же год последней строкой не выводится."""
+def verse(text, path='', source='', author=FULL_AUTHOR):
     out = []
     for stanza in text.split('\n\n'):
         lines = [l for l in stanza.split('\n') if l.strip()]
@@ -264,8 +263,6 @@ def verse(text, path='', source='', author=FULL_AUTHOR, shown_year=''):
             out.append(lines)
     if out and len(out[-1]) > 1 and YEAR_LINE.fullmatch(out[-1][-1].strip()):
         out.append([out[-1].pop()])
-    if len(out) > 1 and len(out[-1]) == 1 and out[-1][0].strip().rstrip('.') == shown_year:
-        out.pop()
     year = len(out) - 1 if len(out) > 1 and len(out[-1]) == 1 and YEAR_LINE.fullmatch(out[-1][0].strip()) else -1
     out = [f'<div class="st{" yr" * (i == year)}">' + ''.join(f'<span class="l">{e(l)}</span>' for l in st) + '</div>' for i, st in enumerate(out)]
     copy_attrs = ''
@@ -539,7 +536,7 @@ def main():
             page(f'{path}index.html', f'{p["title"]} – {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big">{TOOLS}
-<h1 class="h">{e(p["title"])}</h1>{listen(records.get(path, ()), "../../")}{verse(p["text"], path, source, archive_copy_author(p['text']), p['date'][:4])}
+<h1 class="h">{e(p["title"])}</h1>{listen(records.get(path, ()), "../../")}{verse(p["text"], path, source, archive_copy_author(p['text']))}
 {poem_credit(meta, source, p['date'][:4], p.get('certificate') or '')}{actions(source)}</article>
 <div class="pager">{prev}{nxt}</div>{read_next(ps, i)}</div></section>''', cls='read', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])), edit=f'collection/poems/entry/content/poems/{p["filename"]}')
 

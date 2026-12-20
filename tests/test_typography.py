@@ -21,11 +21,6 @@ class Typography(unittest.TestCase):
         for text in ['2014', 'Строка\nВ 2014 году', 'Строка\n\n1914–1918']:
             self.assertNotIn('yr', build.verse(text))
 
-    def test_year_already_shown_below_is_dropped(self):
-        self.assertNotIn('2014', build.verse('Строка\nВторая\n2014.', shown_year='2014'))
-        for text in ['Строка\nВторая\n1996', 'Строка\nВторая\n2014, 2024']:
-            self.assertIn('st yr', build.verse(text, shown_year='2014'))
-
     def test_hyphens_ranges_and_rules_stay(self):
         for s in ['Зимушка-зима', 'кто-то :-)', '1914–1918', '- - - - -', '--------', 'уже\u00a0– тире']:
             self.assertEqual(build.typo(s), s)
