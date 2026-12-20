@@ -89,8 +89,22 @@ def validate_poem(p):
         raise ValueError('source должен быть строкой')
 
 
+def typo(s):
+    """Тире вместо дефиса или короткого тире между словами, в начале реплики и в конце строки. Исходные файлы не меняются."""
+    s = re.sub(r'(?<=[^\s\-–—]) +[-–](?: +(?=[^\s\-–—])| *$)', lambda m: '\u00a0—' + ' ' * m[0].endswith(' ') * (m.end() < len(s) and s[m.end()] != '\n'), s, flags=re.M)
+    s = re.sub(r'^[-–] +(?=[^\s\-–—])', '— ', s, flags=re.M)
+    return re.sub(r'(?<=[,.!?…])[-–](?= |$)', '—', s, flags=re.M)
+
+
+def polish(p):
+    p['title'], p['text'] = typo(p['title']), typo(p['text'])
+    return p
+
+
 def load():
     poems = read_poems(SRC / 'poems', validate_poem)
+    for p in poems.values():
+        polish(p)
     if not poems:
         raise ValueError(f'Нет произведений для публикации: {SRC / "poems"}')
     books = json.loads((SRC / 'books.json').read_text(encoding='utf-8'))
@@ -111,7 +125,7 @@ def load():
         b['poems'] = [poems[pid] for pid in selected if pid not in ordered_ids]
         b['poems'].extend(poems[pid] for pid in ordered)
         b['kicker'] = BOOK_LABELS.get(b['id'], '')
-        b['title'] = b['title'].replace(' - проза', '').replace(' гр. л.', '').replace('Без раздела', 'Новое')
+        b['title'] = typo(b['title'].replace(' - проза', '').replace(' гр. л.', '').replace('Без раздела', 'Новое'))
     books = [b for b in books if b['poems']]
     books.sort(key=lambda b: ORDER.index(b['id']) if b['id'] in ORDER else 99)
     return poems, books
@@ -120,7 +134,7 @@ def load():
 def load_songs():
     songs = []
     for f in sorted((SRC / 'songs').glob('*.md')):
-        p = read_poem(f)
+        p = polish(read_poem(f))
         p['local'] = (ROOT / 'media' / 'audio' / f'{p["id"]}.mp3').exists()
         songs.append(p)
     return sorted(songs, key=lambda p: p['date'], reverse=True)
@@ -473,7 +487,7 @@ def main():
     day = pools['recent'][0]
     recent = ''.join(f'<li><a href="stihi/{p["id"]}/">{e(p["title"])}</a><time>{date_ru(p["date"])}</time></li>' for p in allp[:6])
     daily = json.dumps(pools, ensure_ascii=False).replace('</', '<\\/')
-    about = (SRC / 'about.txt').read_text(encoding='utf-8')
+    about = typo((SRC / 'about.txt').read_text(encoding='utf-8'))
     welcome = about.split('Первые стихотворения')[0].strip()
     page('index.html', f'{AUTHOR} — С душою от сердца. Стихотворения разных лет', f'''
 <div class="hero"><div class="wrap"><div class="in"><h1>С душою<br>от сердца <small>Стихотворения разных лет</small></h1>
@@ -502,6 +516,9 @@ def main():
     songs = load_songs()
     ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
     ebooks.sort(key=lambda b: b['year'])
+    for b in ebooks:
+        for p in b['poems']:
+            p.update({k: typo(v) for k, v in p.items() if isinstance(v, str)})
     works = [(f'stihi/{p["id"]}/', p['title'], p['text']) for p in allp]
     works += [(f'knigi/{b["slug"]}/{i + 1}/', p['title'], p['text']) for b in ebooks for i, p in enumerate(b['poems'])]
     records = link_recordings(songs, works)
@@ -582,6 +599,8 @@ def main():
 
     # видео с канала на YouTube
     vids = json.loads((SRC / 'videos.json').read_text(encoding='utf-8'))
+    for v in vids:
+        v['title'] = typo(v['title'])
     body = ''.join(f'<article class="song"><h3>{e(v["title"])}</h3><div class="video"><iframe src="https://www.youtube.com/embed/{e(v["id"])}?rel=0" '
                    f'title="{e(v["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article>' for v in vids)
     page('video/index.html', f'Видео — {AUTHOR}', f'''<section><div class="wrap narrow">
