@@ -12,17 +12,16 @@ PUBLIC_SITE = 'https://devin-top.github.io/Mom-s_poem_project/'
 STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
 MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
-# подпись и оттенок карточки раздела
-BOOK_META = {
-    '4': ('духовная лирика', 'gold'), '8': ('весна', 'spring'), '14': ('лето', 'summer'),
-    '15': ('осень', 'autumn'), '2': ('зима', 'winter'), '1': ('о любви', 'rose'),
-    '5': ('гражданская лирика', ''), '18': ('гражданская лирика', ''), '12': ('родное', 'summer'),
-    '10': ('размышления', ''), '7': ('детям', 'spring'), '11': ('радостное', 'gold'), '9': ('память', ''),
-    '6': ('о стихах', ''), '16': ('о сайте и его обитателях', ''), '27': ('с улыбкой', ''), '3': ('портреты', ''),
-    '17': ('загадочное', ''), '21': ('разное', ''), '22': ('разное', ''), '20': ('Игра слов со смыслом', ''),
-    '26': ('проза', 'gold'), '23': ('проза', ''), '25': ('проза', 'gold'), '0': ('недавно', ''), '29': ('мысли', ''),
+BOOK_LABELS = {
+    '4': 'духовная лирика', '8': 'весна', '14': 'лето',
+    '15': 'осень', '2': 'зима', '1': 'о любви',
+    '5': 'гражданская лирика', '18': 'гражданская лирика', '12': 'родное',
+    '10': 'размышления', '7': 'детям', '11': 'радостное', '9': 'память',
+    '6': 'о стихах', '16': 'о сайте и его обитателях', '27': 'с улыбкой', '3': 'портреты',
+    '17': 'загадочное', '21': 'разное', '22': 'разное', '20': 'Игра слов со смыслом',
+    '26': 'проза', '23': 'проза', '25': 'проза', '0': 'недавно', '29': 'мысли',
 }
-ORDER = ['4', '8', '14', '15', '2', '1', '12', '5', '18', '10', '11', '9', '7', '6', '16', '3', '27', '17', '22', '21', '20', '29', '0', '26', '25', '23']
+ORDER = ['4', '6', '2', '8', '14', '15', '10', '5', '1', '12', '18', '11', '9', '7', '16', '3', '27', '17', '22', '21', '20', '29', '0', '26', '25', '23']
 # порядок и названия групп на странице «Песни»
 SONG_SECTIONS = [
     ('Песни на мои стихи', 'Песни на стихи Татьяны Давыдовой'),
@@ -42,7 +41,7 @@ def load():
     books = json.loads((SRC / 'books.json').read_text(encoding='utf-8'))
     for b in books:
         b['poems'] = [poems[i] for i in b['poems'] if i in poems]
-        b['kicker'], b['tint'] = BOOK_META.get(b['id'], ('', ''))
+        b['kicker'] = BOOK_LABELS.get(b['id'], '')
         b['title'] = b['title'].replace(' - проза', '').replace(' гр. л.', '').replace('Без раздела', 'Новое')
     books = [b for b in books if b['poems']]
     books.sort(key=lambda b: ORDER.index(b['id']) if b['id'] in ORDER else 99)
@@ -196,7 +195,7 @@ def ebook_card(b, r, link=True):
 
 def cards(books, r):
     return '<div class="grid">' + ''.join(
-        f'<a class="sec {b["tint"]}" href="{r}razdel/{b["id"]}/"><span class="k">{e(b["kicker"])}</span>'
+        f'<a class="sec" href="{r}razdel/{b["id"]}/"><span class="k">{e(b["kicker"])}</span>'
         f'<span class="t">{e(b["title"])}</span><span class="n">{plural(len(b["poems"]))}</span></a>' for b in books) + '</div>'
 
 
@@ -222,7 +221,7 @@ def main():
     page('index.html', f'{AUTHOR} — С душою от сердца. Стихотворения разных лет', f'''
 <div class="hero"><div class="wrap"><div class="in"><h1>С душою<br>от сердца <small>Стихотворения разных лет</small></h1>
 <p class="sub">Творчество Татьяны Давыдовой</p>
-<p class="epi">Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?</p>
+<p class="epi">«Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?»</p>
 <a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
@@ -246,7 +245,7 @@ def main():
             nxt = f'<a class="pn r" href="../{ps[i+1]["id"]}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
             path = f'stihi/{p["id"]}/'
             source = p.get('source', '')
-            page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
+            page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
@@ -274,7 +273,7 @@ def main():
             note = f'<p class="note">{e(p["note"])}</p>' if p['note'] else ''
             source = publications.get(publication_key(p), '')
             path = f'{base}/{i + 1}/'
-            page(f'{path}index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap narrow">
+            page(f'{path}index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"], path, source)}{note}
