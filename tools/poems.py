@@ -23,6 +23,7 @@ def read_poem(f):
             raise ValueError('в заголовке YAML отсутствует название') from legacy_error
     if f.stem.startswith('site-'):
         p.setdefault('id', f.stem)
+    p['filename'] = f.name
     p['text'] = body.strip('\n')
     return p
 

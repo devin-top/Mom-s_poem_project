@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
 import datetime, html, json, pathlib, re, shutil
+from urllib.parse import quote
 
 from poems import read_poem, read_poems
 
@@ -9,6 +10,7 @@ SRC, OUT = ROOT / 'content', ROOT / '_site'
 AUTHOR = 'Татьяна Давыдова'
 FULL_AUTHOR = 'Татьяна Сергеевна Давыдова'
 PUBLIC_SITE = 'https://devin-top.github.io/Mom-s_poem_project/'
+CMS = 'https://app.pagescms.org/github/devin-top/Mom-s_poem_project/main/'
 STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
 THEME_BOOTSTRAP = '''<script>
@@ -48,6 +50,12 @@ SONG_SECTIONS = [
     ('С душою от сердца', 'Стихи под музыку'),
 ]
 e = html.escape
+
+
+def cms_link(path, label, title=''):
+    accessible_name = f' aria-label="{e(label + ": " + title)}"' if title else ''
+    return (f'<p class="cms-action"><a href="{CMS}{quote(path)}" target="_blank"'
+            f' rel="nofollow noopener"{accessible_name}>{e(label)}</a></p>')
 
 
 def validate_poem(p):
@@ -109,7 +117,8 @@ def song_html(p, r):
         src = r + recording[1] if recording else (f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio'])
         media += f'<audio controls preload="none" src="{e(src)}"></audio>'
     text = f'<details><summary>Текст</summary>{verse(p["text"])}</details>' if p['text'].strip() else ''
-    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}<p class="meta">{date_ru(p["date"])}</p></article>'
+    edit = cms_link(f'collection/songs/entry/content/songs/{p["filename"]}', 'Изменить', p['title'])
+    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}<p class="meta">{date_ru(p["date"])}</p>{edit}</article>'
 
 
 def date_ru(d):
@@ -304,6 +313,7 @@ def main():
     # все разделы
     page('stihi/index.html', f'Стихотворения автора — {AUTHOR}', f'''<section><div class="wrap">
 {page_heading('Стихотворения автора', f'{plural(len(poems))} в {len(books)} разделах')}
+{cms_link('collection/poems/new', 'Добавить произведение')}
 {cards(books, "../")}</div></section>''')
 
     # раздел и произведения
@@ -323,7 +333,8 @@ def main():
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
-{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '')}</article>
+{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '')}
+{cms_link(f'collection/poems/entry/content/poems/{p["filename"]}', 'Изменить', p['title'])}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # электронные книги
@@ -372,7 +383,9 @@ def main():
     body = ''.join(f'<article class="song"><h3>{e(v["title"])}</h3><div class="video"><iframe src="https://www.youtube.com/embed/{e(v["id"])}?rel=0" '
                    f'title="{e(v["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article>' for v in vids)
     page('video/index.html', f'Видео — {AUTHOR}', f'''<section><div class="wrap narrow">
-{page_heading('Видео', f'Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}')}{body}
+{page_heading('Видео', f'Видеоролики с канала Татьяны Давыдовой на YouTube: {len(vids)}')}
+{cms_link('file/videos', 'Изменить список видео')}
+{body}
 <p><a class="more" href="{YOUTUBE}">Открыть канал на YouTube</a></p></div></section>''')
 
     # об авторе
