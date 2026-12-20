@@ -177,7 +177,8 @@
     } catch (err) { return value || null; }
   }
   var opened = document.querySelector('.read .verse[data-path]');
-  if (opened) {
+  function remember() {
+    if (!opened) return;
     var here = opened.dataset.path, seen = stored('seen');
     if (!Array.isArray(seen)) seen = [];
     if (seen.indexOf(here) < 0) stored('seen', seen.concat(here));
@@ -214,7 +215,7 @@
     showResume();
     markSeen();
   });
-  window.addEventListener('pageshow', function () { showResume(); markSeen(); });
+  window.addEventListener('pageshow', function () { remember(); showResume(); markSeen(); });
 
   function favs(save) {
     try {
