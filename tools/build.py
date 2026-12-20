@@ -14,6 +14,8 @@ CMS = 'https://app.pagescms.org/github/devin-top/Mom-s_poem_project/main/'
 SITE_NAME = 'С душою от сердца. Творчество Татьяны Давыдовой'
 SITE_DESCRIPTION = 'Стихотворения разных лет, проза, песни, видео и книги Татьяны Давыдовой.'
 PAGES = []
+TOOLS = ('<div class="tools"><button type="button" data-toggle="focus" hidden>Только текст</button><button type="button" data-toggle="mode" hidden></button>'
+         '<button type="button" data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button type="button" data-fs="1" aria-label="Увеличить шрифт">А+</button></div>')
 SHARE = '<p class="share" hidden><button type="button" class="btn ghost" data-share>Поделиться</button><span role="status"></span></p>'
 STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
@@ -28,6 +30,10 @@ THEME_BOOTSTRAP = '''<script>
   root.dataset.season = season;
   root.dataset.themeChoice = choice;
   root.dataset.theme = choice === 'auto' ? season : choice;
+  var mode;
+  try { mode = localStorage.getItem('site-mode'); if (sessionStorage.getItem('site-focus')) root.dataset.focus = ''; } catch (err) {}
+  if (mode !== 'light' && mode !== 'dark') mode = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  root.dataset.mode = mode;
 })();
 </script>'''
 MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
@@ -166,7 +172,8 @@ def verse(text, path='', source='', author=FULL_AUTHOR):
         copy_attrs = f' data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{e(author)}"'
         if stihi_publication(source):
             copy_attrs += f' data-copy-source="{e(source)}"'
-    return f'<div class="verse"{copy_attrs}>' + ''.join(out) + '</div>'
+    flow = ' flow' if any(len(l) > 90 for l in text.split('\n')) else ''
+    return f'<div class="verse{flow}"{copy_attrs}>' + ''.join(out) + '</div>'
 
 
 def stihi_publication(source):
@@ -270,7 +277,7 @@ def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image=''):
 <header class="top"><nav class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><a href="{r}o-sebe/">Об авторе</a><div class="nav-links">{nav}</div></nav></header>
 <main>{body}</main>
 <footer><div class="wrap"><p class="theme-picker" hidden><label for="theme">Оформление:</label>
-<select id="theme"><option value="auto">по времени года</option>{themes}</select></p>
+<select id="theme"><option value="auto">по времени года</option>{themes}</select><button type="button" data-toggle="mode" hidden></button></p>
 © {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
 <script src="{r}assets/site.js"></script></body></html>'''
     f = OUT / path
@@ -368,10 +375,10 @@ def main():
             edit = cms_link(f'collection/poems/entry/content/poems/{p["filename"]}', 'изменить', p['title'], inline=True)
             page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
-<article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
+<article class="poem big">{TOOLS}
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
 {poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}{SHARE}</article>
-<div class="pager">{prev}{nxt}</div></div></section>''', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])))
+<div class="pager">{prev}{nxt}</div></div></section>''', cls='read', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])))
 
     # электронные книги
     publications = publication_index(allp)
@@ -395,10 +402,10 @@ def main():
             path = f'{base}/{i + 1}/'
             page(f'{path}index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
-<article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
+<article class="poem big">{TOOLS}
 <h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"], path, source)}{note}
 {poem_credit(f'Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}', source)}{SHARE}</article>
-<div class="pager">{prev}{nxt}</div></div></section>''', desc=excerpt(p['text']))
+<div class="pager">{prev}{nxt}</div></div></section>''', cls='read', desc=excerpt(p['text']))
 
     # песни, декламации, видео
     songs = load_songs()
