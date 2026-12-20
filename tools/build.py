@@ -52,10 +52,18 @@ SONG_SECTIONS = [
 e = html.escape
 
 
-def cms_link(path, label, title=''):
+def cms_link(path, label, title='', *, inline=False):
     accessible_name = f' aria-label="{e(label + ": " + title)}"' if title else ''
-    return (f'<p class="cms-action"><a href="{CMS}{quote(path)}" target="_blank"'
-            f' rel="nofollow noopener"{accessible_name}>{e(label)}</a></p>')
+    link = (f'<a href="{CMS}{quote(path)}" target="_blank"'
+            f' rel="nofollow noopener"{accessible_name}>{e(label)}</a>')
+    if inline:
+        return f' <span class="cms-action"><span aria-hidden="true">·&nbsp;</span>{link}</span>'
+    return f'<p class="cms-action">{link}</p>'
+
+
+def metadata_line(meta, edit=''):
+    classes = 'meta editable-meta' if edit else 'meta'
+    return f'<p class="{classes}">{meta}{edit}</p>'
 
 
 def validate_poem(p):
@@ -117,8 +125,8 @@ def song_html(p, r):
         src = r + recording[1] if recording else (f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio'])
         media += f'<audio controls preload="none" src="{e(src)}"></audio>'
     text = f'<details><summary>Текст</summary>{verse(p["text"])}</details>' if p['text'].strip() else ''
-    edit = cms_link(f'collection/songs/entry/content/songs/{p["filename"]}', 'Изменить', p['title'])
-    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}<p class="meta">{date_ru(p["date"])}</p>{edit}</article>'
+    edit = cms_link(f'collection/songs/entry/content/songs/{p["filename"]}', 'изменить', p['title'], inline=True)
+    return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}{metadata_line(date_ru(p["date"]), edit)}</article>'
 
 
 def date_ru(d):
@@ -175,9 +183,9 @@ def publication_credit(source, fallback_year='', certificate=''):
     return f'<div class="publication">{credit}</div>'
 
 
-def poem_credit(meta, source, fallback_year='', certificate=''):
+def poem_credit(meta, source, fallback_year='', certificate='', *, edit=''):
     return ('<div class="poem-divider" aria-hidden="true"></div>'
-            f'<p class="meta">{meta}</p>{publication_credit(source, fallback_year, certificate)}')
+            f'{metadata_line(meta, edit)}{publication_credit(source, fallback_year, certificate)}')
 
 
 def publication_key(poem):
@@ -329,12 +337,12 @@ def main():
             path = f'stihi/{p["id"]}/'
             source = p.get('source', '')
             meta = date_ru(p['date']) + (f' · {e(p["rubric"])}' if p['rubric'] else '')
+            edit = cms_link(f'collection/poems/entry/content/poems/{p["filename"]}', 'изменить', p['title'], inline=True)
             page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
-{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '')}
-{cms_link(f'collection/poems/entry/content/poems/{p["filename"]}', 'Изменить', p['title'])}</article>
+{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # электронные книги

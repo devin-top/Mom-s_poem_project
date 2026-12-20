@@ -27,6 +27,7 @@
 
     var html = document.createElement('div');
     html.append(range.cloneContents());
+    html.querySelectorAll('.cms-action').forEach(function (action) { action.remove(); });
     html.querySelectorAll('.l').forEach(function (line) { line.style.display = 'block'; });
     html.querySelectorAll('.st').forEach(function (stanza) { stanza.style.marginBottom = '1em'; });
     var credit = document.createElement('p');

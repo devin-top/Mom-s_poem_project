@@ -46,9 +46,10 @@ section{padding:64px 0}.alt{background:var(--alt)}
 .publication{color:var(--mute);font-size:18px;margin-top:10px}
 .publication p{margin:0}
 .publication a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
-.cms-action{margin:8px 0 12px;color:var(--mute);font-size:16px;user-select:none}
-.cms-action a{text-decoration:underline;text-underline-offset:.15em}
-.cms-action a:hover,.cms-action a:focus-visible{color:var(--accent)}
+.cms-action{user-select:none}
+p.cms-action{margin:8px 0 12px;color:var(--mute);font-size:18px}
+.meta .cms-action{white-space:nowrap}
+.cms-action a:hover{text-decoration:underline;text-underline-offset:.15em}
 @media print{.cms-action{display:none}}
 .more{color:var(--accent);border-bottom:1px solid currentColor;font-size:21px}
 .crumb{margin:0 0 18px;font-size:20px}.crumb a{color:var(--accent)}.crumb a:before{content:"← "}
@@ -110,4 +111,5 @@ button.btn{cursor:pointer;font-family:var(--body)}
 }
 @media screen and (max-width:480px){
 .page-heading{grid-template-columns:minmax(0,1fr) clamp(60px,23vw,105px);gap:8px 12px}
+.editable-meta,p.cms-action{font-size:15px}
 }
