@@ -43,8 +43,6 @@ section{padding:64px 0}.alt{background:var(--alt)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
 .sec{display:flex;flex-direction:column;gap:6px;padding:22px 24px;background:var(--card);border:1px solid var(--line);border-left:5px solid #cdbf9f;border-radius:var(--r);min-height:150px;transition:.2s}
 .sec{position:relative}.sec .art{position:absolute;top:10px;right:10px;width:84px;height:84px;mix-blend-mode:multiply;pointer-events:none}.sec .k{padding-right:80px;min-height:66px;font-size:16px}
-.motto{margin:0 0 30px;padding-left:18px;border-left:3px solid var(--line);font-family:var(--head);font-style:italic;font-size:26px;line-height:1.35}
-.motto cite{display:block;margin-top:6px;font:normal 18px var(--body);color:var(--mute)}.motto cite a{text-decoration:underline;text-underline-offset:.15em}
 @media(prefers-reduced-motion:no-preference){.read .poem.big{animation:appear .45s ease-out}}@keyframes appear{from{opacity:0}}
 .sec:hover{transform:translateY(-2px);box-shadow:0 8px 24px #6b5a3320}
 .sec .k,p.k{font-size:18px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:0}
