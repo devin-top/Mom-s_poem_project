@@ -6,7 +6,7 @@
 """
 import argparse, html, json, pathlib, re, time, urllib.request
 
-from poems import poem_ids
+from poems import poem_ids, read_poem
 
 AUTHOR = 'tatadavydova'
 BASE = 'https://stihi.ru'
@@ -90,6 +90,31 @@ def keep_local(index, old_index, have):
             placed.add(i)
 
 
+def move_sections(index, old_index, folder):
+    """Записывает новый раздел в файлы произведений, которые автор перенёс на Стихи.ру в другой сборник.
+
+    index — разделы, собранные со Стихи.ру; old_index — прежний books.json. Возвращает id перенесённых.
+    Раздел, выбранный в редакторе сайта, сохраняется, пока произведение не перенесено на Стихи.ру.
+    """
+    old = {i: b['id'] for b in old_index for i in b['poems']}
+    moves = {i: b['id'] for b in index for i in b['poems'] if old.get(i, b['id']) != b['id']}
+    moved = []
+    for f in sorted(folder.glob('*.md')) if moves else []:
+        try:
+            pid = read_poem(f)['id']
+        except (ValueError, KeyError):
+            continue
+        if pid not in moves:
+            continue
+        text = f.read_text(encoding='utf-8-sig')
+        end = text.index('\n---\n', 4)
+        line = f'book: {json.dumps(moves[pid])}'
+        head, found = re.subn(r'(?m)^book:.*$', line, text[:end], count=1)
+        f.write_text(head + ('' if found else '\n' + line) + text[end:], encoding='utf-8')
+        moved.append(pid)
+    return moved
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--limit', type=int, default=0, help='не больше N произведений из каждого раздела')
@@ -126,7 +151,10 @@ def main():
         have, bad = poem_ids(OUT / 'poems')
         for b in bad:
             print('пропущен файл без заголовка:', b.name, flush=True)
-        keep_local(index, json.loads(f.read_text(encoding='utf-8')), have)
+        old_index = json.loads(f.read_text(encoding='utf-8'))
+        for pid in move_sections(index, old_index, OUT / 'poems'):
+            print('перенесено в другой раздел:', pid, flush=True)
+        keep_local(index, old_index, have)
     (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
     if about:
         (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')
