@@ -20,13 +20,15 @@
     if (!ev.clipboardData || (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]'))) return;
     var selection = window.getSelection();
     if (!selection || !selection.rangeCount || selection.isCollapsed) return;
-    var range = selection.getRangeAt(0);
     var poem = document.querySelector('.verse[data-copy-url]');
     var text = selection.toString();
-    if (!poem || !range.intersectsNode(poem) || !text.trim()) return;
+    if (!poem || !text.trim()) return;
 
+    var ranges = [];
+    for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i));
+    if (!ranges.some(function (range) { return range.intersectsNode(poem); })) return;
     var html = document.createElement('div');
-    html.append(range.cloneContents());
+    ranges.forEach(function (range) { html.append(range.cloneContents()); });
     html.querySelectorAll('.cms-action').forEach(function (action) { action.remove(); });
     html.querySelectorAll('.l').forEach(function (line) { line.style.display = 'block'; });
     html.querySelectorAll('.st').forEach(function (stanza) { stanza.style.marginBottom = '1em'; });
