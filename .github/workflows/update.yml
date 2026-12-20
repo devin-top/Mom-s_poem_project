@@ -4,8 +4,6 @@ on:
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
-  push:
-    branches: ['devin/1797757205-share-seo-fonts']
 
 permissions:
   contents: write
@@ -38,5 +36,3 @@ jobs:
             git push
           fi
           gh workflow run pages.yml --ref main
-      - if: github.ref != 'refs/heads/main'
-        run: git status --short content
