@@ -153,6 +153,65 @@
     });
   });
 
+  // избранное: хранится в браузере читателя
+  function favs(save) {
+    try {
+      if (save) localStorage.setItem('favorites', JSON.stringify(save));
+      var list = JSON.parse(localStorage.getItem('favorites'));
+      return Array.isArray(list) ? list : [];
+    } catch (err) { return save || []; }
+  }
+  document.querySelectorAll('[data-fav]').forEach(function (b) {
+    var poem = document.querySelector('.verse[data-path]');
+    if (!poem) return;
+    var path = poem.dataset.path, status = b.nextElementSibling;
+    var has = function () { return favs().some(function (f) { return f.path === path; }); };
+    function label() {
+      var on = has();
+      b.textContent = on ? '♥ В избранном' : '♡ В избранное';
+      b.setAttribute('aria-pressed', on);
+    }
+    label();
+    b.addEventListener('click', function () {
+      var on = has();
+      var list = favs().filter(function (f) { return f.path !== path; });
+      if (!on) list.unshift({ path: path, title: document.querySelector('h1').textContent });
+      favs(list);
+      label();
+      status.textContent = '';
+      if (!on) {
+        var link = document.createElement('a');
+        link.href = root + 'izbrannoe/';
+        link.textContent = 'Открыть избранное';
+        link.className = 'more';
+        status.append(link);
+      }
+    });
+  });
+  var favList = document.getElementById('favs');
+  if (favList) {
+    var showFavs = function () {
+      favList.textContent = '';
+      favs().forEach(function (f) {
+        if (!f || typeof f.path !== 'string' || !/^(stihi|knigi)\/[\w\/-]+\/$/.test(f.path)) return;
+        var li = document.createElement('li'), a = document.createElement('a'), del = document.createElement('button');
+        a.href = root + f.path;
+        a.textContent = f.title || 'Стихотворение';
+        del.type = 'button';
+        del.textContent = 'Убрать';
+        del.setAttribute('aria-label', 'Убрать из избранного: ' + a.textContent);
+        del.addEventListener('click', function () {
+          favs(favs().filter(function (x) { return x.path !== f.path; }));
+          showFavs();
+        });
+        li.append(a, del);
+        favList.append(li);
+      });
+      document.getElementById('favs-empty').hidden = !!favList.children.length;
+    };
+    showFavs();
+  }
+
   // случайное стихотворение
   document.querySelectorAll('[data-random]').forEach(function (a) {
     var fallback = document.getElementById('random-fallback');

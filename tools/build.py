@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
-import datetime, html, json, pathlib, re, shutil
+import datetime, html, json, pathlib, random, re, shutil
 from urllib.parse import quote
 
 from poems import read_poem, read_poems
@@ -16,7 +16,8 @@ SITE_DESCRIPTION = 'Стихотворения разных лет, проза, 
 PAGES = []
 TOOLS = ('<div class="tools"><button type="button" data-toggle="focus" hidden>Только текст</button><button type="button" data-toggle="mode" hidden></button>'
          '<button type="button" data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button type="button" data-fs="1" aria-label="Увеличить шрифт">А+</button></div>')
-SHARE = '<p class="share" hidden><button type="button" class="btn ghost" data-share>Поделиться</button><span role="status"></span></p>'
+SHARE = ('<p class="share" hidden><button type="button" class="btn ghost" data-share>Поделиться</button>'
+         '<button type="button" class="btn ghost" data-fav aria-pressed="false">В избранное</button><span role="status"></span></p>')
 STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
 THEME_BOOTSTRAP = '''<script>
@@ -125,15 +126,20 @@ def load_songs():
     return sorted(songs, key=lambda p: p['date'], reverse=True)
 
 
-def song_html(p, r):
-    media = ''
-    if p.get('video'):
-        media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
+def song_audio(p, r):
     recording = re.fullmatch(r'/Mom-s_poem_project/(media/audio/(?:(?!\.{1,2}/)[^/]+/)*[^/]+\.mp3)',
                              p.get('recording') or '')
     if recording or p.get('audio'):
         src = r + recording[1] if recording else (f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio'])
-        media += f'<audio controls preload="none" src="{e(src)}"></audio>'
+        return f'<audio controls preload="none" src="{e(src)}"></audio>'
+    return ''
+
+
+def song_html(p, r):
+    media = ''
+    if p.get('video'):
+        media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
+    media += song_audio(p, r)
     text = f'<details><summary>Текст</summary>{verse(p["text"])}</details>' if p['text'].strip() else ''
     edit = cms_link(f'collection/songs/entry/content/songs/{p["filename"]}', 'изменить', p['title'], inline=True)
     return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}{metadata_line(date_ru(p["date"]), edit)}</article>'
@@ -142,6 +148,67 @@ def song_html(p, r):
 def date_ru(d):
     y, m, dd = d.split('-')
     return f'{int(dd)} {MONTHS[int(m) - 1]} {y}'
+
+
+def match_lines(text):
+    lines = (re.sub(r'[^а-я]', '', l.lower().replace('ё', 'е')) for l in text.split('\n'))
+    return {l for l in lines if len(l) > 12}
+
+
+def link_recordings(songs, works):
+    """Находит для записей их стихотворения: по общим строкам текста, а если текста у записи нет — по названию в кавычках.
+
+    works — [(ключ, название, текст)]; возвращает {ключ: [записи]}.
+    """
+    title = lambda t: re.sub(r'[^а-я]', '', t.lower().replace('ё', 'е'))
+    by_line, by_title, found = {}, {}, {}
+    for key, name, text in works:
+        by_title.setdefault(title(name), []).append(key)
+        for l in match_lines(text):
+            by_line.setdefault(l, []).append(key)
+    for s in songs:
+        lines = match_lines(s['text'])
+        shared = {}
+        for l in lines:
+            for key in by_line.get(l, ()):
+                shared[key] = shared.get(key, 0) + 1
+        keys = [k for k, n in shared.items() if n >= 3 and n >= .6 * len(lines)]
+        quoted = re.search(r'["«](.+?)["»]', s['title'])
+        if not keys and quoted:
+            keys = by_title.get(title(quoted[1]), [])
+        for key in keys:
+            found.setdefault(key, []).append(s)
+    return found
+
+
+def listen(records, r):
+    items = ''
+    for s in records:
+        media = song_audio(s, r) or f'<a class="more" href="{r}pesni/#s{s["id"]}">Смотреть видео</a>'
+        items += f'<div><p>{e(s["title"])}</p>{media}</div>'
+    return f'<div class="listen"><p class="k">Слушать</p>{items}</div>' if items else ''
+
+
+def read_next(ps, i):
+    """Три стихотворения того же раздела, по возможности той же рубрики; соседи уже есть в «предыдущее/следующее»."""
+    p = ps[i]
+    rest = [x for j, x in enumerate(ps) if abs(j - i) > 1]
+    same = [x for x in rest if p['rubric'] not in ('', 'без рубрики') and x['rubric'] == p['rubric']]
+    rnd = random.Random(p['id'])
+    pick = rnd.sample(same, min(3, len(same)))
+    rest = [x for x in rest if x not in pick]
+    pick += rnd.sample(rest, min(3 - len(pick), len(rest)))
+    if not pick:
+        return ''
+    lst = ''.join(f'<li><a href="../{x["id"]}/">{e(x["title"])}</a><time>{x["date"][:4]}</time></li>' for x in pick)
+    return f'<aside class="next"><h2>Читать дальше</h2><ul class="rec list">{lst}</ul></aside>'
+
+
+def actions(source=''):
+    publication = stihi_publication(source)
+    review = (f'<p class="review"><a href="https://stihi.ru/addrec.html?{"/".join(publication.groups())}" target="_blank" rel="noopener">'
+              'Оставить отзыв на Стихи.ру</a></p>') if publication else ''
+    return SHARE + review
 
 
 def plural(n):
@@ -169,7 +236,7 @@ def verse(text, path='', source='', author=FULL_AUTHOR):
             out.append(f'<div class="st">{lines}</div>')
     copy_attrs = ''
     if path:
-        copy_attrs = f' data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{e(author)}"'
+        copy_attrs = f' data-path="{e(path)}" data-copy-url="{e(PUBLIC_SITE + path)}" data-copy-author="{e(author)}"'
         if stihi_publication(source):
             copy_attrs += f' data-copy-source="{e(source)}"'
     flow = ' flow' if any(len(l) > 90 for l in text.split('\n')) else ''
@@ -276,7 +343,7 @@ def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image=''):
 <body class="{cls}" data-root="{r}">
 <header class="top"><nav class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><a href="{r}o-sebe/">Об авторе</a><div class="nav-links">{nav}</div></nav></header>
 <main>{body}</main>
-<footer><div class="wrap"><p class="theme-picker" hidden><label for="theme">Оформление:</label>
+<footer><div class="wrap"><p><a href="{r}izbrannoe/">Избранное</a></p><p class="theme-picker" hidden><label for="theme">Оформление:</label>
 <select id="theme"><option value="auto">по времени года</option>{themes}</select><button type="button" data-toggle="mode" hidden></button></p>
 © {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
 <script src="{r}assets/site.js"></script></body></html>'''
@@ -357,6 +424,13 @@ def main():
 {cms_link('collection/poems/new', 'Добавить произведение')}
 {cards(books, "../")}</div></section>''')
 
+    songs = load_songs()
+    ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
+    ebooks.sort(key=lambda b: b['year'])
+    works = [(f'stihi/{p["id"]}/', p['title'], p['text']) for p in allp]
+    works += [(f'knigi/{b["slug"]}/{i + 1}/', p['title'], p['text']) for b in ebooks for i, p in enumerate(b['poems'])]
+    records = link_recordings(songs, works)
+
     # раздел и произведения
     season = {sid: name for name, (sid, _) in SEASONS.items()}
     for b in books:
@@ -376,14 +450,12 @@ def main():
             page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big">{TOOLS}
-<h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
-{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}{SHARE}</article>
-<div class="pager">{prev}{nxt}</div></div></section>''', cls='read', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])))
+<h1 class="h">{e(p["title"])}</h1>{listen(records.get(path, ()), "../../")}{verse(p["text"], path, source, archive_copy_author(p['text']))}
+{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}{actions(source)}</article>
+<div class="pager">{prev}{nxt}</div>{read_next(ps, i)}</div></section>''', cls='read', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])))
 
     # электронные книги
     publications = publication_index(allp)
-    ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
-    ebooks.sort(key=lambda b: b['year'])
     page('knigi/index.html', f'Книги — {AUTHOR}', f'''<section><div class="wrap narrow">
 {page_heading('Книги', 'Изданные сборники: можно читать на сайте или скачать для электронной книги и телефона')}
 {"".join(ebook_card(b, "../") for b in ebooks)}</div></section>''')
@@ -403,12 +475,17 @@ def main():
             page(f'{path}index.html', f'{p["title"]} — {b["title"]}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
 <article class="poem big">{TOOLS}
-<h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"], path, source)}{note}
-{poem_credit(f'Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}', source)}{SHARE}</article>
+<h1 class="h">{e(p["title"])}</h1>{sub}{epi}{listen(records.get(path, ()), "../../../")}{verse(p["text"], path, source)}{note}
+{poem_credit(f'Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}', source)}{actions(source)}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''', cls='read', desc=excerpt(p['text']))
 
+    # избранное читателя хранится в его браузере
+    page('izbrannoe/index.html', f'Избранное — {AUTHOR}', f'''<section><div class="wrap narrow">
+{page_heading('Избранное', 'Стихи, которые вы отметили на этом устройстве')}
+<ul class="rec list" id="favs"></ul><p id="favs-empty">Здесь пока пусто. Откройте любое стихотворение и нажмите «В избранное» под текстом.</p>
+</div></section>''')
+
     # песни, декламации, видео
-    songs = load_songs()
     known = [k for k, _ in SONG_SECTIONS]
     groups = [(t, [x for x in songs if x['section'] == k]) for k, t in SONG_SECTIONS]
     groups.append(('Другие записи', [x for x in songs if x['section'] not in known]))

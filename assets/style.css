@@ -127,8 +127,15 @@ button.btn{cursor:pointer;font-family:var(--body)}
 .editable-meta,p.cms-action{font-size:15px}
 }
 .st{break-inside:avoid}
+.listen{margin:0 0 26px;padding:16px 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.listen div+div{margin-top:14px}.listen p{margin:0 0 6px;color:var(--mute);font-size:17px;line-height:1.4}.listen p.k{font-size:16px;margin-bottom:8px}
+.listen audio{display:block;width:100%;height:48px}
+.review{margin:16px 0 0;font-size:18px}.review a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
+.next{margin-top:40px}.next h2{font-size:32px;margin-bottom:8px}
+#favs button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font:18px var(--body);cursor:pointer}
+footer p{margin:0 0 14px}footer a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
 @media screen{
-:root[data-focus] .read header.top,:root[data-focus] .read footer,:root[data-focus] .read .crumb,:root[data-focus] .read .publication,:root[data-focus] .read .share{display:none}
+:root[data-focus] .read header.top,:root[data-focus] .read footer,:root[data-focus] .read .crumb,:root[data-focus] .read .publication,:root[data-focus] .read .share,:root[data-focus] .read .review,:root[data-focus] .read .next{display:none}
 :root[data-mode="dark"]{--bg:#221d18;--card:#2b251e;--ink:#ece3d2;--mute:#b5a892;--accent:#b9cb9c;--line:#4a4033;--alt:#272119;color-scheme:dark}
 :root[data-mode="dark"][data-theme="winter"]{--accent:#a9c5da}
 :root[data-mode="dark"][data-theme="summer"]{--accent:#abc3e3}
@@ -143,7 +150,7 @@ button.btn{cursor:pointer;font-family:var(--body)}
 }
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-header.top,footer,.tools,.crumb,.pager,.cms-action,.share{display:none}
+header.top,footer,.tools,.crumb,.pager,.cms-action,.share,.listen,.review,.next{display:none}
 section{padding:0}.wrap{max-width:none;padding:0}
 .poem{border:0;padding:0;background:none}
 h1.h{font-size:22pt}.verse{font-size:13pt;line-height:1.5}
