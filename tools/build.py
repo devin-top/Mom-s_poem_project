@@ -172,7 +172,13 @@ def link_recordings(songs, works):
         for l in lines:
             for key in by_line.get(l, ()):
                 shared[key] = shared.get(key, 0) + 1
-        keys = [k for k, n in shared.items() if n >= 3 and n >= .6 * len(lines)]
+        shared = {k: n for k, n in shared.items() if n >= 3 and n >= .6 * len(lines)}
+        # из нескольких редакций стихотворения — самая близкая, отдельно в архиве и в каждой книге
+        best = {}
+        for k, n in shared.items():
+            where = k.rsplit('/', 2)[0]
+            best[where] = max(best.get(where, 0), n)
+        keys = [k for k, n in shared.items() if n == best[k.rsplit('/', 2)[0]]]
         quoted = re.search(r'["«](.+?)["»]', s['title'])
         if not keys and quoted:
             keys = by_title.get(title(quoted[1]), [])

@@ -21,6 +21,12 @@ class Recordings(unittest.TestCase):
         s = song('Видео на песню "Хорошая"', 'Спасибо всем слушателям')
         self.assertEqual(build.link_recordings([s], self.works), {'stihi/a/': [s]})
 
+    def test_closest_version_wins_in_archive_and_each_book(self):
+        other = POEM.replace('номер пять', 'в другой редакции')
+        works = self.works + [('stihi/c/', 'Хорошая - 2', other), ('knigi/x/1/', 'Хорошая', other)]
+        s = song('Песня', POEM)
+        self.assertEqual(build.link_recordings([s], works), {'stihi/a/': [s], 'knigi/x/1/': [s]})
+
     def test_few_shared_lines_are_not_a_match(self):
         s = song('Попурри', POEM.split('\n')[0] + '\n' + '\n'.join(f'Чужая длинная строка {w}' for w in ('первая', 'вторая', 'третья')))
         self.assertEqual(build.link_recordings([s], self.works), {})
