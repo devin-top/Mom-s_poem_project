@@ -63,16 +63,25 @@
   // случайное стихотворение
   document.querySelectorAll('[data-random]').forEach(function (a) {
     var fallback = document.getElementById('random-fallback');
-    a.addEventListener('click', function (ev) {
-      if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    function openRandom(ev) {
       ev.preventDefault();
+      var newTab = ev.button === 1 || ev.ctrlKey || ev.metaKey || ev.shiftKey;
+      var tab = newTab ? window.open('', '_blank') : null;
+      if (tab) tab.opener = null;
       fallback.hidden = true;
       fetch(root + 'assets/ids.json').then(readJson).then(function (ids) {
         if (!Array.isArray(ids) || !ids.length) throw new Error('Empty poem index');
-        location.href = root + 'stihi/' + ids[Math.floor(Math.random() * ids.length)] + '/';
+        var url = root + 'stihi/' + ids[Math.floor(Math.random() * ids.length)] + '/';
+        if (tab) tab.location.replace(new URL(url, location.href).href);
+        else location.href = url;
       }).catch(function () {
+        if (tab) tab.close();
         fallback.hidden = false;
       });
+    }
+    a.addEventListener('click', openRandom);
+    a.addEventListener('auxclick', function (ev) {
+      if (ev.button === 1) openRandom(ev);
     });
   });
 
