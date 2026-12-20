@@ -72,6 +72,25 @@
     });
   });
 
+  // поделиться стихотворением
+  document.querySelectorAll('[data-share]').forEach(function (b) {
+    var poem = document.querySelector('.verse[data-copy-url]');
+    if (!poem) return;
+    var url = poem.dataset.copyUrl, status = b.nextElementSibling;
+    var say = function (text) { status.textContent = text; };
+    b.parentElement.hidden = false;
+    b.addEventListener('click', function () {
+      say('');
+      if (navigator.share) {
+        navigator.share({ title: document.title, url: url }).catch(function () {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function () { say('Ссылка скопирована'); }, function () { say(url); });
+      } else {
+        say(url);
+      }
+    });
+  });
+
   // случайное стихотворение
   document.querySelectorAll('[data-random]').forEach(function (a) {
     var fallback = document.getElementById('random-fallback');

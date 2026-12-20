@@ -11,6 +11,10 @@ AUTHOR = 'Татьяна Давыдова'
 FULL_AUTHOR = 'Татьяна Сергеевна Давыдова'
 PUBLIC_SITE = 'https://devin-top.github.io/Mom-s_poem_project/'
 CMS = 'https://app.pagescms.org/github/devin-top/Mom-s_poem_project/main/'
+SITE_NAME = 'С душою от сердца. Творчество Татьяны Давыдовой'
+SITE_DESCRIPTION = 'Стихотворения разных лет, проза, песни, видео и книги Татьяны Давыдовой.'
+PAGES = []
+SHARE = '<p class="share" hidden><button type="button" class="btn ghost" data-share>Поделиться</button><span role="status"></span></p>'
 STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
 THEME_BOOTSTRAP = '''<script>
@@ -227,7 +231,24 @@ def about_html(text, poems, r):
     return ''.join('<hr>' if x is None else '<p>' + re.sub(r'https?://stihi\.ru/(\d{4}/\d\d/\d\d/\d+)', link, e(x)) + '</p>' for x in paras)
 
 
-def page(path, title, body, cls=''):
+def excerpt(text, limit=200):
+    """Первые строки произведения для описания страницы и карточки при пересылке ссылки."""
+    out = ''
+    for line in filter(None, (l.strip() for l in text.split('\n'))):
+        if out and len(out) + len(line) + 3 > limit:
+            return out + '…'
+        out += (' / ' if out else '') + line
+    return out[:limit]
+
+
+def hero_image(season=''):
+    season = season or list(SEASONS)[datetime.date.today().month % 12 // 3]
+    return f'assets/img/hero{"" if season == "spring" else "-" + season}.jpg'
+
+
+def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image=''):
+    url = PUBLIC_SITE + path.removesuffix('index.html')
+    PAGES.append(url)
     depth = len(pathlib.PurePosixPath(path).parts) - 1
     r = '../' * depth
     nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('poisk/', 'Поиск')])
@@ -235,9 +256,12 @@ def page(path, title, body, cls=''):
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
+<meta name="description" content="{e(desc)}"><link rel="canonical" href="{e(url)}">
+<meta property="og:type" content="{'website' if path == 'index.html' else 'article'}"><meta property="og:site_name" content="{e(SITE_NAME)}"><meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{e(url)}">
+<meta property="og:image" content="{PUBLIC_SITE}{image or hero_image()}"><meta property="og:image:width" content="1536"><meta property="og:image:height" content="1024">
+<meta name="twitter:card" content="summary_large_image">
 {THEME_BOOTSTRAP.replace('SEASON_KEYS', json.dumps(list(SEASONS)))}
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="icon" href="{r}assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{r}assets/style.css"></head>
 <body class="{cls}" data-root="{r}">
@@ -325,12 +349,14 @@ def main():
 {cards(books, "../")}</div></section>''')
 
     # раздел и произведения
+    season = {sid: name for name, (sid, _) in SEASONS.items()}
     for b in books:
         ps = b['poems']
         lst = ''.join(f'<li><a href="../../stihi/{p["id"]}/">{e(p["title"])}</a><time>{p["date"][:4]}</time></li>' for p in ps)
         page(f'razdel/{b["id"]}/index.html', f'{b["title"]} — {AUTHOR}', f'''<section><div class="wrap narrow">
 <p class="crumb"><a href="../../stihi/">Все разделы</a></p>
-{page_heading(b['title'], plural(len(ps)), b['kicker'])}<ul class="rec list">{lst}</ul></div></section>''')
+{page_heading(b['title'], plural(len(ps)), b['kicker'])}<ul class="rec list">{lst}</ul></div></section>''',
+             desc=f'«{b["title"]}»: {plural(len(ps))} Татьяны Давыдовой.', image=hero_image(season.get(b['id'])))
         for i, p in enumerate(ps):
             prev = f'<a class="pn" href="../{ps[i-1]["id"]}/"><span>← Предыдущее</span>{e(ps[i-1]["title"])}</a>' if i else '<span></span>'
             nxt = f'<a class="pn r" href="../{ps[i+1]["id"]}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
@@ -342,8 +368,8 @@ def main():
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
-{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}</article>
-<div class="pager">{prev}{nxt}</div></div></section>''')
+{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '', edit=edit)}{SHARE}</article>
+<div class="pager">{prev}{nxt}</div></div></section>''', desc=excerpt(p['text']), image=hero_image(season.get(b['id'])))
 
     # электронные книги
     publications = publication_index(allp)
@@ -369,8 +395,8 @@ def main():
 <p class="crumb"><a href="../">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{sub}{epi}{verse(p["text"], path, source)}{note}
-{poem_credit(f'Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}', source)}</article>
-<div class="pager">{prev}{nxt}</div></div></section>''')
+{poem_credit(f'Из книги «{e(b["title"])}», {b["year"]} · {i + 1} из {len(ps)}', source)}{SHARE}</article>
+<div class="pager">{prev}{nxt}</div></div></section>''', desc=excerpt(p['text']))
 
     # песни, декламации, видео
     songs = load_songs()
@@ -410,6 +436,8 @@ def main():
         [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
     (OUT / '.nojekyll').write_text('')
+    (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                     + ''.join(f'<url><loc>{e(u)}</loc></url>\n' for u in PAGES) + '</urlset>\n', encoding='utf-8')
     print('готово:', len(poems), 'произведений,', len(books), 'разделов,', len(songs), 'записей,', len(ebooks), 'книги')
 
 
