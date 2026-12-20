@@ -113,7 +113,7 @@
       if (a) location.href = a.href;
     };
     document.addEventListener('keydown', function (ev) {
-      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || String(getSelection())) return;
       if (ev.target instanceof Element && ev.target.closest('input, textarea, select, audio, video, [contenteditable]')) return;
       if (ev.key === 'ArrowRight') turn(true);
       else if (ev.key === 'ArrowLeft') turn(false);
