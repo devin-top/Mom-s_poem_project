@@ -58,7 +58,7 @@ SONG_SECTIONS = [
     ('Песни на мои стихи в исполнении Владимира Зачепы', 'Исполняет Владимир Зачепа'),
     ('Видео к песням на мои стихи', 'Видео'),
     ('Декламация', 'Декламация'),
-    ('С душою от сердца', 'Стихи под музыку'),
+    ('С душою от сердца', 'Стихи и музыка'),
 ]
 e = html.escape
 
@@ -131,7 +131,7 @@ def search_index(poems, ebooks, songs):
     index = [dict(u=f'stihi/{p["id"]}/', t=p['title'], x=p['text']) for p in poems]
     index += [dict(u=f'knigi/{b["slug"]}/{i + 1}/', t=p['title'], x=p['text'], k=f'книга «{b["title"]}»')
               for b in ebooks for i, p in enumerate(b['poems'])]
-    index += [dict(u=f'pesni/#s{s["id"]}', t=s['title'], x=s['text'], k='песни и декламации') for s in songs]
+    index += [dict(u=f'pesni/#s{s["id"]}', t=s['title'], x=s['text'], k='песни и прочее') for s in songs]
     return index
 
 
@@ -300,9 +300,17 @@ def publication_index(poems):
 
 
 def about_html(text, poems, r):
-    paras, cur = [], ''
+    """Абзацы страницы «Об авторе». После строки из звёздочек до «+++» идёт стихотворение: его строки не склеиваются."""
+    paras, cur, verse = [], '', False
     for line in text.split('\n'):
         line = line.strip()
+        if line and not line.strip('*'):
+            verse = True
+            continue
+        if verse and line and line != '+++':
+            cur = f'{cur}\n{line}'.strip()
+            continue
+        verse = verse and line != '+++'
         if not line or line == '+++':
             if cur:
                 paras.append(cur)
@@ -322,7 +330,7 @@ def about_html(text, poems, r):
         if pid in poems:
             return f'<a class="more" href="{r}stihi/{pid}/">«{e(poems[pid]["title"])}»</a>'
         return f'<a class="more" href="{m.group(0)}">{m.group(0)}</a>'
-    return ''.join('<hr>' if x is None else '<p>' + re.sub(r'https?://stihi\.ru/(\d{4}/\d\d/\d\d/\d+)', link, e(x)) + '</p>' for x in paras)
+    return ''.join('<hr>' if x is None else '<p>' + re.sub(r'https?://stihi\.ru/(\d{4}/\d\d/\d\d/\d+)', link, e(x)).replace('\n', '<br>') + '</p>' for x in paras)
 
 
 def excerpt(text, limit=200):
@@ -576,8 +584,8 @@ def main():
     groups = [(t, g) for t, g in groups if g]
     toc = ''.join(f'<a class="chip" href="#g{i}">{e(t)} <b>{len(g)}</b></a>' for i, (t, g) in enumerate(groups))
     body = ''.join(f'<h2 id="g{i}">{e(t)}</h2>' + ''.join(song_html(x, '../') for x in g) for i, (t, g) in enumerate(groups))
-    page('pesni/index.html', f'Песни и декламации — {AUTHOR}', f'''<section><div class="wrap narrow">
-{page_heading('Песни и декламации', f'Песни на стихи Татьяны Давыдовой, авторское чтение и видео: {len(songs)} записей')}
+    page('pesni/index.html', f'Песни и прочее — {AUTHOR}', f'''<section><div class="wrap narrow">
+{page_heading('Песни и прочее', f'Песни на стихи Татьяны Давыдовой, декламации, стихи и музыка, видео: {len(songs)} записей')}
 <p class="chips">{toc}</p>{body}</div></section>''')
     if (ROOT / 'media').exists():
         shutil.copytree(ROOT / 'media', OUT / 'media')
