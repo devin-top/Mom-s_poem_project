@@ -24,7 +24,10 @@
   if (up) {
     var far = function () { up.hidden = window.scrollY < window.innerHeight * 2; };
     window.addEventListener('scroll', far, { passive: true });
-    up.addEventListener('click', function () { window.scrollTo(0, 0); up.blur(); });
+    up.addEventListener('click', function () { window.scrollTo(0, 0);
+      var first = document.querySelector('header.top a');
+      if (first) first.focus({ preventScroll: true });
+    });
     far();
   }
 
