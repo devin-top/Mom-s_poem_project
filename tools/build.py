@@ -432,11 +432,11 @@ def section_art(b, r):
 
 
 def motto(b):
-    """Эпиграф раздела из books.json со ссылкой на стихотворение раздела, где есть его первая строка."""
+    """Эпиграф раздела из books.json со ссылкой на стихотворение раздела, где есть все его строки."""
     lines = [line.strip() for line in (b.get('epigraph') or '').split('\n') if line.strip()]
     if not lines:
         return ''
-    origin = next((p for p in b['poems'] if lines[0] in p['text']), None)
+    origin = next((p for p in b['poems'] if all(line in p['text'] for line in lines)), None)
     cite = f'<cite><a href="../../stihi/{origin["id"]}/">«{e(origin["title"])}»</a></cite>' if origin else ''
     return f'<blockquote class="motto">{"<br>".join(map(e, lines))}{cite}</blockquote>'
 

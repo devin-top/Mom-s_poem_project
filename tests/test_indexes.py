@@ -36,7 +36,7 @@ class Indexes(unittest.TestCase):
 class Sections(unittest.TestCase):
     def test_motto_links_to_the_poem_it_quotes(self):
         b = dict(id='1', epigraph='Первая строка\nВторая строка',
-                 poems=[dict(id='a', title='Другое', text='Иное'), dict(id='b', title='Стих', text='Начало\nПервая строка\nВторая строка')])
+                 poems=[dict(id='a', title='Другое', text='Первая строка\nИное'), dict(id='b', title='Стих', text='Начало\nПервая строка\nВторая строка')])
         self.assertEqual(build.motto(b), '<blockquote class="motto">Первая строка<br>Вторая строка'
                                          '<cite><a href="../../stihi/b/">«Стих»</a></cite></blockquote>')
         self.assertEqual(build.motto(dict(b, epigraph='Своя строка')), '<blockquote class="motto">Своя строка</blockquote>')
