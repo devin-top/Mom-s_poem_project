@@ -73,7 +73,7 @@ content:
       - { name: poems, label: Архивный порядок, type: string, list: true, readonly: true }
 
   - name: songs
-    label: Песни и декламации
+    label: Песни и прочее
     type: collection
     path: content/songs
     format: yaml-frontmatter
@@ -100,7 +100,7 @@ content:
             - { value: Песни на мои стихи в исполнении Владимира Зачепы, label: Исполняет Владимир Зачепа }
             - { value: Видео к песням на мои стихи, label: Видео }
             - Декламация
-            - { value: С душою от сердца, label: Стихи под музыку }
+            - { value: С душою от сердца, label: Стихи и музыка }
       - { name: recording, label: Файл MP3, type: file, options: { media: audio } }
       - name: video
         label: Ссылка на встраиваемое видео YouTube

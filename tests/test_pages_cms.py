@@ -80,7 +80,7 @@ class PagesCMS(unittest.TestCase):
             ])
             self.assertEqual({k: search[2][k] for k in 'uk'}, dict(u='knigi/book/1/', k='книга «Книга»'))
             song = next(s for s in search if s['t'] == 'Новая песня')
-            self.assertEqual(song['k'], 'песни и декламации')
+            self.assertEqual(song['k'], 'песни и прочее')
             self.assertIn(f'id="{song["u"].removeprefix("pesni/#")}"', (out / 'pesni/index.html').read_text(encoding='utf-8'))
             songs = (out / 'pesni/index.html').read_text(encoding='utf-8')
             self.assertIn('Новая песня', songs)

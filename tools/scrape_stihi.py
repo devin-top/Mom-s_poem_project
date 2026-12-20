@@ -168,7 +168,7 @@ def main():
         keep_local(index, old_index, have)
         keep_titles(index, old_index)
     (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
-    if about:
+    if about and not (OUT / 'about.txt').exists():  # текст «Об авторе» на сайте свой, обновление его не трогает
         (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')
 
 
