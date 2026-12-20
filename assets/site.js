@@ -21,15 +21,22 @@
     var selection = window.getSelection();
     if (!selection || !selection.rangeCount || selection.isCollapsed) return;
     var poem = document.querySelector('.verse[data-copy-url]');
-    var text = selection.toString();
-    if (!poem || !text.trim()) return;
+    if (!poem) return;
 
     var ranges = [];
     for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i));
     if (!ranges.some(function (range) { return range.intersectsNode(poem); })) return;
     var html = document.createElement('div');
-    ranges.forEach(function (range) { html.append(range.cloneContents()); });
-    html.querySelectorAll('.cms-action').forEach(function (action) { action.remove(); });
+    var parts = ranges.map(function (range, index) {
+      var fragment = range.cloneContents();
+      fragment.querySelectorAll('.cms-action').forEach(function (action) { action.remove(); });
+      var part = fragment.textContent;
+      if (index) html.append(document.createElement('br'));
+      html.append(fragment);
+      return part;
+    });
+    var text = ranges.length === 1 ? selection.toString() : parts.join('\n');
+    if (!text.trim()) return;
     html.querySelectorAll('.l').forEach(function (line) { line.style.display = 'block'; });
     html.querySelectorAll('.st').forEach(function (stanza) { stanza.style.marginBottom = '1em'; });
     var credit = document.createElement('p');
