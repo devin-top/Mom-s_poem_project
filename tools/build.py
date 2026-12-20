@@ -164,7 +164,7 @@ def about_html(text, poems, r):
 def page(path, title, body, cls=''):
     depth = len(pathlib.PurePosixPath(path).parts) - 1
     r = '../' * depth
-    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('o-sebe/', 'Об авторе'), ('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('poisk/', 'Поиск')])
+    nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('poisk/', 'Поиск')])
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
@@ -173,7 +173,7 @@ def page(path, title, body, cls=''):
 <link rel="icon" href="{r}assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{r}assets/style.css"></head>
 <body class="{cls}" data-root="{r}">
-<header class="top"><div class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><nav>{nav}</nav></div></header>
+<header class="top"><nav class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><a href="{r}o-sebe/">Об авторе</a><div class="nav-links">{nav}</div></nav></header>
 <main>{body}</main>
 <footer><div class="wrap">© {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
 <script src="{r}assets/site.js"></script></body></html>'''

@@ -52,7 +52,9 @@ class Publication(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, patch.object(build, 'OUT', pathlib.Path(folder)):
             build.page('stihi/index.html', 'Стихотворения автора', '')
             page = (pathlib.Path(folder) / 'stihi/index.html').read_text(encoding='utf-8')
-        nav = page.split('<nav>', 1)[1].split('</nav>', 1)[0]
-        self.assertEqual(nav, '<a href="../o-sebe/">Об авторе</a><a href="../stihi/">Стихи</a>'
+        nav = page.split('<nav class="wrap bar">', 1)[1].split('</nav>', 1)[0]
+        first_row, sections = nav.split('<div class="nav-links">', 1)
+        self.assertEqual(first_row, '<a class="logo" href="../">Татьяна Давыдова</a><a href="../o-sebe/">Об авторе</a>')
+        self.assertEqual(sections, '<a href="../stihi/">Стихи</a>'
                          '<a href="../knigi/">Книги</a><a href="../pesni/">Песни</a>'
-                         '<a href="../video/">Видео</a><a href="../poisk/">Поиск</a>')
+                         '<a href="../video/">Видео</a><a href="../poisk/">Поиск</a></div>')
