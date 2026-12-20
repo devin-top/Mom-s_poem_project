@@ -469,7 +469,7 @@ def main():
 {cms_link('collection/poems/new', 'Добавить произведение')}
 {cards(books, "../")}</div></section>''')
     index_page('stihi/alfavit/index.html', 'Стихи по алфавиту', f'{plural(len(allp))} по первой букве названия', by_alphabet(allp))
-    index_page('stihi/gody/index.html', 'Стихи по годам', f'{plural(len(allp))} по дате публикации, от новых к ранним', by_year(allp))
+    index_page('stihi/gody/index.html', 'Стихи по годам', f'{plural(len(allp))} по дате произведения, от новых к ранним', by_year(allp))
 
     songs = load_songs()
     ebooks = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((SRC / 'ebooks').glob('*.json'))]
