@@ -94,15 +94,16 @@ class MoveSections(unittest.TestCase):
             self.poem(folder, 'A.md', 'id: "A"\ntitle: "А"\ndate: "2020-01-01"\nbook: "1"')
             self.poem(folder, 'B.md', "title: Б\ndate: 2020-01-02\nid: B\nbook: '1'")
             self.poem(folder, 'C.md', 'id: "C"\ntitle: "В"\ndate: "2020-01-03"')
+            self.poem(folder, 'F.md', '  id: F\n  title: Е\n  date: 2020-01-05')
             self.poem(folder, 'E.md', 'id: "E"\ntitle: "Д"\ndate: "2020-01-04"\nbook: "2"')
-            old = [book('1', 'A', 'B', 'C', 'E'), book('2')]
-            index = [book('1', 'E'), book('2', 'A', 'B', 'C', 'N')]
-            self.assertEqual(move_sections(index, old, folder), ['A', 'B', 'C'])
+            old = [book('1', 'A', 'B', 'C', 'E', 'F'), book('2')]
+            index = [book('1', 'E'), book('2', 'A', 'B', 'C', 'F', 'N')]
+            self.assertEqual(move_sections(index, old, folder), ['A', 'B', 'C', 'F'])
             (src / 'books.json').write_text(json.dumps(index), encoding='utf-8')
             with patch.object(build, 'SRC', src):
                 _, books = build.load()
             placed = {b['id']: {p['id'] for p in b['poems']} for b in books}
             # Д осталось в разделе, выбранном в редакторе: на Стихи.ру его не переносили
-            self.assertEqual(placed, {'2': {'A', 'B', 'C', 'E'}})
+            self.assertEqual(placed, {'2': {'A', 'B', 'C', 'E', 'F'}})
             self.assertEqual((folder / 'A.md').read_text(encoding='utf-8'),
                              '---\nid: "A"\ntitle: "А"\ndate: "2020-01-01"\nbook: "2"\n---\nСтрока\n')
