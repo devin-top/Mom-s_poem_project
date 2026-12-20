@@ -16,6 +16,21 @@
     });
   }
 
+  document.addEventListener('play', function (ev) {
+    document.querySelectorAll('audio').forEach(function (a) { if (a !== ev.target) a.pause(); });
+  }, true);
+
+  var up = document.querySelector('.up');
+  if (up) {
+    var far = function () { up.hidden = window.scrollY < window.innerHeight * 2; };
+    window.addEventListener('scroll', far, { passive: true });
+    up.addEventListener('click', function () { window.scrollTo(0, 0);
+      var first = document.querySelector('header.top a');
+      if (first) first.focus({ preventScroll: true });
+    });
+    far();
+  }
+
   document.addEventListener('copy', function (ev) {
     if (!ev.clipboardData || (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]'))) return;
     var selection = window.getSelection();
