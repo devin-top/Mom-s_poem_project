@@ -1,7 +1,9 @@
 """Запуск: python3 -m unittest discover tests"""
-import pathlib, sys, tempfile, unittest
+import contextlib, io, json, pathlib, sys, tempfile, unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
+import build
 from poems import poem_ids, read_poems
 from scrape_stihi import keep_local
 
@@ -51,6 +53,29 @@ class KeepLocal(unittest.TestCase):
         index = [book('1', 'A')]
         keep_local(index, [book('1', 'A', 'manual-1', 'broken', 'gone')], have | {'A'})
         self.assertEqual(index[0]['poems'], ['A', 'manual-1', 'broken'])
+
+
+    def test_build_skips_malformed_poems_but_not_a_bad_catalog(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(build, 'SRC', pathlib.Path(d)):
+            folder = build.SRC / 'poems'
+            folder.mkdir()
+            template = '---\nid: "{id}"\ntitle: "Стихи"\ndate: "{date}"\ntime: ""\nrubric: ""\n---\nТекст\n'
+            (folder / 'ok.md').write_text(template.format(id='ok', date='2026-12-01'), encoding='utf-8')
+            (folder / 'broken.md').write_text('Черновик', encoding='utf-8')
+            (folder / 'bad-date.md').write_text(template.format(id='bad-date', date='2026-13-01'), encoding='utf-8')
+            (folder / 'missing.md').write_text('---\nid: "missing"\n---\nТекст\n', encoding='utf-8')
+            catalog = build.SRC / 'books.json'
+            catalog.write_text('[{"id":"2","title":"Зима","poems":["ok","broken","bad-date","missing"]}]', encoding='utf-8')
+            warnings = io.StringIO()
+            with contextlib.redirect_stderr(warnings):
+                poems, sections = build.load()
+            self.assertEqual(list(poems), ['ok'])
+            self.assertEqual([p['id'] for p in sections[0]['poems']], ['ok'])
+            for reason in ('broken.md: not enough values', 'bad-date.md: month must be', "missing.md: 'title'"):
+                self.assertIn(reason, warnings.getvalue())
+            catalog.write_text('{', encoding='utf-8')
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(json.JSONDecodeError):
+                build.load()
 
 
 if __name__ == '__main__':
