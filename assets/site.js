@@ -2,6 +2,20 @@
   var root = document.body.dataset.root || '';
   var doc = document.documentElement;
 
+  var theme = document.getElementById('theme');
+  if (theme) {
+    theme.value = doc.dataset.themeChoice || 'auto';
+    theme.parentElement.hidden = false;
+    theme.addEventListener('change', function () {
+      var choice = theme.value;
+      doc.dataset.theme = choice === 'auto' ? doc.dataset.season : choice;
+      try {
+        if (choice === 'auto') localStorage.removeItem('site-theme');
+        else localStorage.setItem('site-theme', choice);
+      } catch (err) {}
+    });
+  }
+
   document.addEventListener('copy', function (ev) {
     if (!ev.clipboardData || (ev.target instanceof Element && ev.target.closest('input, textarea, [contenteditable]'))) return;
     var selection = window.getSelection();
@@ -35,13 +49,14 @@
   });
 
   // размер шрифта стихотворения
-  var fs = parseFloat(localStorage.getItem('fs')) || 1;
+  var fs = 1;
+  try { fs = parseFloat(localStorage.getItem('fs')) || 1; } catch (err) {}
   doc.style.setProperty('--fs', fs);
   document.querySelectorAll('[data-fs]').forEach(function (b) {
     b.addEventListener('click', function () {
       fs = Math.min(1.6, Math.max(0.85, fs + 0.1 * b.dataset.fs));
       doc.style.setProperty('--fs', fs);
-      localStorage.setItem('fs', fs);
+      try { localStorage.setItem('fs', fs); } catch (err) {}
     });
   });
 
@@ -58,9 +73,16 @@
   // стихотворение дня
   var data = document.getElementById('daily-data');
   if (data) {
-    var list = JSON.parse(data.textContent);
+    var pools = JSON.parse(data.textContent);
+    var now = new Date();
+    var day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5);
+    var cycle = Math.floor(day / 3);
+    var slot = day % 3;
+    var seasonal = pools[doc.dataset.season];
+    var useSeason = slot < 2 && seasonal && seasonal.length;
+    var list = useSeason ? seasonal : pools.recent;
     if (list.length) {
-      var p = list[Math.floor(Date.now() / 864e5) % list.length];
+      var p = list[(useSeason ? cycle * 2 + slot : cycle) % list.length];
       var box = document.getElementById('daily');
       box.querySelector('h3').textContent = p.title;
       var verse = box.querySelector('.verse');

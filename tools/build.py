@@ -11,6 +11,19 @@ FULL_AUTHOR = 'Татьяна Сергеевна Давыдова'
 PUBLIC_SITE = 'https://devin-top.github.io/Mom-s_poem_project/'
 STIHI_AUTHOR = 'https://stihi.ru/avtor/tatadavydova'
 YOUTUBE = 'https://www.youtube.com/@TataDavydova'
+THEME_BOOTSTRAP = '''<script>
+(function () {
+  var seasons = SEASON_KEYS;
+  var root = document.documentElement;
+  var season = seasons[Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
+  var choice;
+  try { choice = localStorage.getItem('site-theme'); } catch (err) {}
+  if (seasons.indexOf(choice) < 0) choice = 'auto';
+  root.dataset.season = season;
+  root.dataset.themeChoice = choice;
+  root.dataset.theme = choice === 'auto' ? season : choice;
+})();
+</script>'''
 MONTHS = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
 BOOK_LABELS = {
     '4': 'духовная лирика', '8': 'весна', '14': 'лето',
@@ -22,6 +35,7 @@ BOOK_LABELS = {
     '26': 'проза', '23': 'проза', '25': 'проза', '0': 'недавно', '29': 'мысли',
 }
 ORDER = ['4', '6', '2', '8', '14', '15', '10', '5', '1', '12', '18', '11', '9', '7', '16', '3', '27', '17', '22', '21', '20', '29', '0', '26', '25', '23']
+SEASONS = {'winter': ('2', 'зима'), 'spring': ('8', 'весна'), 'summer': ('14', 'лето'), 'autumn': ('15', 'осень')}
 # порядок и названия групп на странице «Песни»
 SONG_SECTIONS = [
     ('Песни на мои стихи', 'Песни на стихи Татьяны Давыдовой'),
@@ -165,9 +179,11 @@ def page(path, title, body, cls=''):
     depth = len(pathlib.PurePosixPath(path).parts) - 1
     r = '../' * depth
     nav = ''.join(f'<a href="{r}{h}">{t}</a>' for h, t in [('stihi/', 'Стихи'), ('knigi/', 'Книги'), ('pesni/', 'Песни'), ('video/', 'Видео'), ('poisk/', 'Поиск')])
+    themes = ''.join(f'<option value="{season}">{label}</option>' for season, (_, label) in SEASONS.items())
     doc = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
+{THEME_BOOTSTRAP.replace('SEASON_KEYS', json.dumps(list(SEASONS)))}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 <link rel="icon" href="{r}assets/img/favicon.svg" type="image/svg+xml">
@@ -175,7 +191,9 @@ def page(path, title, body, cls=''):
 <body class="{cls}" data-root="{r}">
 <header class="top"><nav class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><a href="{r}o-sebe/">Об авторе</a><div class="nav-links">{nav}</div></nav></header>
 <main>{body}</main>
-<footer><div class="wrap">© {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
+<footer><div class="wrap"><p class="theme-picker" hidden><label for="theme">Оформление:</label>
+<select id="theme"><option value="auto">по времени года</option>{themes}</select></p>
+© {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
 <script src="{r}assets/site.js"></script></body></html>'''
     f = OUT / path
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -199,6 +217,22 @@ def cards(books, r):
         f'<span class="t">{e(b["title"])}</span><span class="n">{plural(len(b["poems"]))}</span></a>' for b in books) + '</div>'
 
 
+def daily_poems(poems, books):
+    def compact(items):
+        return [p for p in items if 4 <= p['text'].count('\n') <= 13 and max(map(len, p['text'].split('\n'))) < 60]
+
+    def details(p):
+        source = p.get('source', '')
+        return dict(id=p['id'], title=p['title'], text=p['text'], author=archive_copy_author(p['text']),
+                    url=f'{PUBLIC_SITE}stihi/{p["id"]}/', source=source if stihi_publication(source) else '')
+
+    sections = {b['id']: b['poems'] for b in books}
+    pools = {'recent': compact(poems)[:60] or poems[:1]}
+    for season, (section, _) in SEASONS.items():
+        pools[season] = compact(sections.get(section, []))
+    return {k: [details(p) for p in items] for k, items in pools.items()}
+
+
 def main():
     poems, books = load()
     if OUT.exists():
@@ -207,15 +241,10 @@ def main():
     allp = sorted(poems.values(), key=lambda p: (p['date'], p['time']), reverse=True)
 
     # главная
-    short = [p for p in allp if 4 <= p['text'].count('\n') <= 13 and max(map(len, p['text'].split('\n'))) < 60][:60]
-    day = short[0] if short else allp[0]
+    pools = daily_poems(allp, books)
+    day = pools['recent'][0]
     recent = ''.join(f'<li><a href="stihi/{p["id"]}/">{e(p["title"])}</a><time>{date_ru(p["date"])}</time></li>' for p in allp[:6])
-    daily = json.dumps([
-        dict(id=p['id'], title=p['title'], text=p['text'], author=archive_copy_author(p['text']),
-             url=f'{PUBLIC_SITE}stihi/{p["id"]}/',
-             source=p['source'] if stihi_publication(p.get('source', '')) else '')
-        for p in short
-    ], ensure_ascii=False).replace('</', '<\\/')
+    daily = json.dumps(pools, ensure_ascii=False).replace('</', '<\\/')
     about = (SRC / 'about.txt').read_text(encoding='utf-8')
     welcome = about.split('Первые стихотворения')[0].strip()
     page('index.html', f'{AUTHOR} — С душою от сердца. Стихотворения разных лет', f'''
@@ -225,7 +254,7 @@ def main():
 <a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
-<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day.get('source', ''), archive_copy_author(day['text']))}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
+<article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day['source'], day['author'])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
 <div><h2>Новое</h2><ul class="rec">{recent}</ul></div></div></section>
 <section><div class="wrap narrow"><h2>Слово автора</h2><p class="lead">{e(welcome)}</p><p><a class="more" href="o-sebe/">Об авторе</a></p></div></section>
 <script type="application/json" id="daily-data">{daily}</script>''', 'home')
