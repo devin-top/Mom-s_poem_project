@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
-import html, json, pathlib, re, shutil
+import datetime, html, json, pathlib, re, shutil
 
 from poems import read_poems
 
@@ -50,8 +50,20 @@ SONG_SECTIONS = [
 e = html.escape
 
 
+def validate_poem(p):
+    for field in ('title', 'date', 'time', 'rubric'):
+        if not isinstance(p[field], str):
+            raise ValueError(f'{field} должен быть строкой')
+    if datetime.date.fromisoformat(p['date']).isoformat() != p['date']:
+        raise ValueError('дата должна быть в формате ГГГГ-ММ-ДД')
+    if not isinstance(p.get('source', ''), str):
+        raise ValueError('source должен быть строкой')
+
+
 def load():
-    poems = read_poems(SRC / 'poems')
+    poems = read_poems(SRC / 'poems', validate_poem)
+    if not poems:
+        raise ValueError(f'Нет произведений для публикации: {SRC / "poems"}')
     books = json.loads((SRC / 'books.json').read_text(encoding='utf-8'))
     for b in books:
         b['poems'] = [poems[i] for i in b['poems'] if i in poems]
@@ -251,7 +263,8 @@ def main():
 <div class="hero"><div class="wrap"><div class="in"><h1>С душою<br>от сердца <small>Стихотворения разных лет</small></h1>
 <p class="sub">Творчество Татьяны Давыдовой</p>
 <p class="epi">«Стихи спасают от невзгод.<br>А, может, ими душу лечишь!?»</p>
-<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="#" data-random>Случайное стихотворение</a></div></div></div>
+<a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="stihi/{day["id"]}/" data-random>Случайное стихотворение</a>
+<div role="status"><p id="random-fallback" hidden>Не удалось выбрать случайное стихотворение. <a class="more" href="#daily">К стихотворению дня</a></p></div></div></div></div>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
 <article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day['source'], day['author'])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
@@ -337,10 +350,12 @@ def main():
 
     # поиск
     page('poisk/index.html', f'Поиск — {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>
-<input id="q" class="q" type="search" placeholder="Слово или строчка из стихотворения" autofocus>
-<p class="sub" id="qn"></p><ul class="rec list" id="res"></ul><p><button class="btn ghost" id="more" hidden></button></p></div></section>''')
+<label class="search-label" for="q">Слово или строчка из стихотворения</label>
+<input id="q" class="q" type="search" autofocus>
+<p class="sub" id="qn" role="status" aria-live="polite"></p><button type="button" class="btn ghost" id="retry-search" hidden>Повторить</button>
+<ul class="rec list" id="res"></ul><button type="button" class="btn ghost" id="more" hidden></button></div></section>''')
     (OUT / 'assets' / 'search.json').write_text(json.dumps(
-        [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False), encoding='utf-8')
+        [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
     (OUT / '.nojekyll').write_text('')
     print('готово:', len(poems), 'произведений,', len(books), 'разделов,', len(songs), 'записей,', len(ebooks), 'книги')

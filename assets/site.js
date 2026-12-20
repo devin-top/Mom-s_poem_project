@@ -62,10 +62,16 @@
 
   // случайное стихотворение
   document.querySelectorAll('[data-random]').forEach(function (a) {
+    var fallback = document.getElementById('random-fallback');
     a.addEventListener('click', function (ev) {
+      if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
       ev.preventDefault();
-      fetch(root + 'assets/ids.json').then(function (r) { return r.json(); }).then(function (ids) {
+      fallback.hidden = true;
+      fetch(root + 'assets/ids.json').then(readJson).then(function (ids) {
+        if (!Array.isArray(ids) || !ids.length) throw new Error('Empty poem index');
         location.href = root + 'stihi/' + ids[Math.floor(Math.random() * ids.length)] + '/';
+      }).catch(function () {
+        fallback.hidden = false;
       });
     });
   });
@@ -96,15 +102,21 @@
     }
   }
 
+  function readJson(response) {
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.json();
+  }
+
   // поиск
   var q = document.getElementById('q');
   if (q) {
     var res = document.getElementById('res'), qn = document.getElementById('qn'), items = null;
+    var more = document.getElementById('more'), retry = document.getElementById('retry-search');
+    var loading = false;
     var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е'); };
     var esc = function (s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
     var run = function () {
       var s = norm(q.value.trim());
-      var more = document.getElementById('more');
       res.innerHTML = ''; qn.textContent = '';
       more.hidden = true; more.onclick = null;
       if (!items || s.length < 2) return;
@@ -132,11 +144,33 @@
       more.onclick = show;
       show();
     };
+    var load = function (reloading) {
+      if (loading) return;
+      loading = true;
+      retry.hidden = true;
+      qn.textContent = 'Загружаем поиск…';
+      fetch(root + 'assets/search.json', reloading ? { cache: 'reload' } : undefined).then(readJson).then(function (data) {
+        data.forEach(function (p) { p.nt = norm(p.t); p.nx = norm(p.x); });
+        items = data;
+        loading = false;
+        run();
+      }).catch(function () {
+        loading = false;
+        qn.textContent = 'Не удалось загрузить поиск. Проверьте подключение к интернету и попробуйте ещё раз.';
+        retry.hidden = false;
+      });
+    };
+    var search = function () {
+      if (items) run();
+      else if (q.value.trim().length >= 2 && retry.hidden) load();
+    };
+    retry.addEventListener('click', function () {
+      q.focus();
+      load(true);
+    });
     var pre = new URLSearchParams(location.search).get('q');
     if (pre) q.value = pre;
-    fetch(root + 'assets/search.json').then(function (r) { return r.json(); }).then(function (d) {
-      items = d; d.forEach(function (p) { p.nt = norm(p.t); p.nx = norm(p.x); }); run();
-    });
-    q.addEventListener('input', run);
+    q.addEventListener('input', search);
+    search();
   }
 })();

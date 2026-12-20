@@ -1,5 +1,5 @@
 """Чтение произведений из content/poems: общая часть сборщика и генератора сайта."""
-import json, pathlib
+import json, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POEMS = ROOT / 'content' / 'poems'
@@ -12,9 +12,21 @@ def read_poem(f):
     return p
 
 
-def read_poems(folder=POEMS):
+def read_poems(folder=POEMS, validate=None):
     """Возвращает {id: произведение}; id берётся из заголовка файла, а не из его имени."""
-    return {p['id']: p for p in map(read_poem, sorted(folder.glob('*.md')))}
+    poems = {}
+    for f in sorted(folder.glob('*.md')):
+        try:
+            p = read_poem(f)
+            if not isinstance(p['id'], str) or not p['id'].strip():
+                raise ValueError('id должен быть непустой строкой')
+            if validate is not None:
+                validate(p)
+        except (ValueError, KeyError) as error:
+            print(f'Предупреждение: пропущен файл {f}: {error}', file=sys.stderr)
+            continue
+        poems[p['id']] = p
+    return poems
 
 
 def poem_ids(folder=POEMS):
