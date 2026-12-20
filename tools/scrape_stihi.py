@@ -91,10 +91,13 @@ def keep_local(index, old_index, have):
 
 
 def keep_titles(index, old_index):
-    """Оставляет разделам прежние названия: их можно менять в редакторе сайта. Название со Стихи.ру получает только новый раздел."""
-    titles = {b['id']: b['title'] for b in old_index}
+    """Оставляет разделам прежние названия и эпиграфы: их можно менять в редакторе сайта. Название со Стихи.ру получает только новый раздел."""
+    old = {b['id']: b for b in old_index}
     for b in index:
-        b['title'] = titles.get(b['id'], b['title'])
+        was = old.get(b['id'], b)
+        b['title'] = was['title']
+        if was.get('epigraph'):
+            b['epigraph'] = was['epigraph']
 
 
 def move_sections(index, old_index, folder):
