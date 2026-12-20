@@ -1,0 +1,125 @@
+settings:
+  content:
+    merge: true
+
+media:
+  - name: images
+    label: Изображения
+    input: media/images
+    output: /Mom-s_poem_project/media/images
+    categories: [image]
+    rename: safe
+  - name: audio
+    label: Аудиозаписи MP3
+    input: media/audio
+    output: /Mom-s_poem_project/media/audio
+    extensions: [mp3]
+    rename: safe
+
+content:
+  - name: poems
+    label: Стихи и проза
+    type: collection
+    path: content/poems
+    format: yaml-frontmatter
+    filename: 'site-{year}-{month}-{day}-{hour}{minute}{second}.md'
+    subfolders: false
+    large: true
+    operations: { rename: false, delete: false }
+    create: { label: Добавить произведение }
+    view:
+      fields: [title, date]
+      search: [title, body]
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: Название, type: string, required: true }
+      - name: book
+        label: Раздел
+        type: reference
+        required: true
+        options: { collection: sections, value: '{id}', label: '{title}', search: title }
+      - { name: date, label: Дата произведения, type: date, required: true }
+      - name: body
+        label: Текст произведения
+        type: text
+        required: true
+        description: Оставляйте пустую строку между строфами или абзацами.
+      - { name: rubric, label: Рубрика (необязательно), type: string }
+      - name: source
+        label: Ссылка на произведение на Стихи.ру
+        type: string
+        description: Необязательно. По ссылке сайт определяет номер свидетельства.
+        pattern: '^https://stihi\.ru/[0-9]{4}/[0-9]{2}/[0-9]{2}/[0-9]{1,5}$'
+      - name: certificate
+        label: Номер свидетельства (необязательно)
+        type: string
+        description: Укажите 12 цифр, если знаете номер, но у вас нет ссылки. Если ссылка указана, номер берётся из неё.
+        pattern: '^[0-9]{12}$'
+
+  - name: sections
+    label: Разделы архива
+    type: file
+    path: content/books.json
+    format: json
+    list:
+      min: 26
+      max: 26
+      collapsible: { collapsed: true, summary: '{title}' }
+    operations: false
+    fields:
+      - { name: id, label: Номер раздела, type: string, required: true, readonly: true }
+      - { name: title, label: Название раздела, type: string, required: true }
+      - { name: poems, label: Архивный порядок, type: string, list: true, readonly: true }
+
+  - name: songs
+    label: Песни и декламации
+    type: collection
+    path: content/songs
+    format: yaml-frontmatter
+    filename: 'site-{year}-{month}-{day}-{hour}{minute}{second}.md'
+    subfolders: false
+    operations: { rename: false, delete: false }
+    create: { label: Добавить запись }
+    view:
+      fields: [title, date]
+      default: { sort: date, order: desc }
+    fields:
+      - { name: title, label: Название, type: string, required: true }
+      - { name: date, label: Дата записи, type: date, required: true }
+      - name: section
+        label: Группа записей
+        type: select
+        required: true
+        options:
+          values:
+            - { value: Песни на мои стихи, label: Песни на стихи Татьяны Давыдовой }
+            - { value: Песни на мои стихи в исполнении Ирины Алексеевой, label: Исполняет Ирина Алексеева }
+            - { value: Песни на мои стихи в исполнении Александра Речкина, label: Исполняет Александр Речкин }
+            - { value: Песни на мои стихи в исполнении Сергея Морозова, label: Исполняет Сергей Морозов }
+            - { value: Песни на мои стихи в исполнении Владимира Зачепы, label: Исполняет Владимир Зачепа }
+            - { value: Видео к песням на мои стихи, label: Видео }
+            - Декламация
+            - { value: С душою от сердца, label: Стихи под музыку }
+      - { name: recording, label: Файл MP3, type: file, options: { media: audio } }
+      - name: video
+        label: Ссылка на встраиваемое видео YouTube
+        type: string
+        description: Например, https://www.youtube.com/embed/XXXXXXXXXXX
+        pattern: '^https://www\.youtube\.com/embed/[A-Za-z0-9_-]{11}(\?[A-Za-z0-9._~!$&''()*+,;=:@/?%-]+)?$'
+      - { name: body, label: Текст песни (необязательно), type: text }
+
+  - name: videos
+    label: Видео на YouTube
+    type: file
+    path: content/videos.json
+    format: json
+    list: true
+    operations: false
+    fields:
+      - { name: title, label: Название, type: string, required: true }
+      - name: id
+        label: Код видео YouTube
+        type: string
+        required: true
+        description: В ссылке youtube.com/watch?v=XXXXXXXXXXX это 11 знаков после v=.
+        pattern: '^[A-Za-z0-9_-]{11}$'

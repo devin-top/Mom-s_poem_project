@@ -2,7 +2,7 @@
 """Собирает статический сайт из content/ в _site/. Запуск: python3 tools/build.py"""
 import datetime, html, json, pathlib, re, shutil
 
-from poems import read_poems
+from poems import read_poem, read_poems
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / 'content', ROOT / '_site'
@@ -51,6 +51,8 @@ e = html.escape
 
 
 def validate_poem(p):
+    p.setdefault('time', '')
+    p.setdefault('rubric', '')
     for field in ('title', 'date', 'time', 'rubric'):
         if not isinstance(p[field], str):
             raise ValueError(f'{field} должен быть строкой')
@@ -65,8 +67,22 @@ def load():
     if not poems:
         raise ValueError(f'Нет произведений для публикации: {SRC / "poems"}')
     books = json.loads((SRC / 'books.json').read_text(encoding='utf-8'))
+    sections = {b['id'] for b in books}
+    previous = {pid: b['id'] for b in books for pid in b['poems']}
+    assignments = {sid: [] for sid in sections}
+    for p in sorted(poems.values(), key=lambda p: (p['date'], p['time']), reverse=True):
+        sid = p.get('book')
+        if not isinstance(sid, str) or sid not in sections:
+            sid = previous.get(p['id'], '0')
+        if sid in assignments:
+            assignments[sid].append(p['id'])
     for b in books:
-        b['poems'] = [poems[i] for i in b['poems'] if i in poems]
+        selected = assignments[b['id']]
+        selected_ids = set(selected)
+        ordered = [pid for pid in b['poems'] if pid in selected_ids]
+        ordered_ids = set(ordered)
+        b['poems'] = [poems[pid] for pid in selected if pid not in ordered_ids]
+        b['poems'].extend(poems[pid] for pid in ordered)
         b['kicker'] = BOOK_LABELS.get(b['id'], '')
         b['title'] = b['title'].replace(' - проза', '').replace(' гр. л.', '').replace('Без раздела', 'Новое')
     books = [b for b in books if b['poems']]
@@ -77,9 +93,7 @@ def load():
 def load_songs():
     songs = []
     for f in sorted((SRC / 'songs').glob('*.md')):
-        _, head, body = f.read_text(encoding='utf-8').split('---\n', 2)
-        p = {k: json.loads(v) for k, v in (l.split(': ', 1) for l in head.strip().split('\n'))}
-        p['text'] = body.strip('\n')
+        p = read_poem(f)
         p['local'] = (ROOT / 'media' / 'audio' / f'{p["id"]}.mp3').exists()
         songs.append(p)
     return sorted(songs, key=lambda p: p['date'], reverse=True)
@@ -89,8 +103,10 @@ def song_html(p, r):
     media = ''
     if p.get('video'):
         media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
-    if p.get('audio'):
-        src = f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio']
+    recording = re.fullmatch(r'/Mom-s_poem_project/(media/audio/(?:(?!\.{1,2}/)[^/]+/)*[^/]+\.mp3)',
+                             p.get('recording') or '')
+    if recording or p.get('audio'):
+        src = r + recording[1] if recording else (f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio'])
         media += f'<audio controls preload="none" src="{e(src)}"></audio>'
     text = f'<details><summary>Текст</summary>{verse(p["text"])}</details>' if p['text'].strip() else ''
     return f'<article class="song" id="s{p["id"]}"><h3>{e(p["title"])}</h3>{media}{text}<p class="meta">{date_ru(p["date"])}</p></article>'
@@ -136,7 +152,7 @@ def stihi_publication(source):
     return re.fullmatch(r'https://stihi\.ru/([0-9]{4})/([0-9]{2})/([0-9]{2})/([0-9]{1,5})', source)
 
 
-def publication_credit(source, fallback_year=''):
+def publication_credit(source, fallback_year='', certificate=''):
     publication = stihi_publication(source)
     year = publication[1] if publication else fallback_year
     year_suffix = f', {year}' if year else ''
@@ -145,12 +161,14 @@ def publication_credit(source, fallback_year=''):
         yy, month, day, serial = publication.groups()
         number = f'1{yy[-2:]}{month}{day}{serial.zfill(5)}'
         credit += f'<p><a href="{e(source)}">Свидетельство о публикации №{number}</a></p>'
+    elif re.fullmatch(r'[0-9]{12}', certificate):
+        credit += f'<p>Свидетельство о публикации №{certificate}</p>'
     return f'<div class="publication">{credit}</div>'
 
 
-def poem_credit(meta, source, fallback_year=''):
+def poem_credit(meta, source, fallback_year='', certificate=''):
     return ('<div class="poem-divider" aria-hidden="true"></div>'
-            f'<p class="meta">{meta}</p>{publication_credit(source, fallback_year)}')
+            f'<p class="meta">{meta}</p>{publication_credit(source, fallback_year, certificate)}')
 
 
 def publication_key(poem):
@@ -300,11 +318,12 @@ def main():
             nxt = f'<a class="pn r" href="../{ps[i+1]["id"]}/"><span>Следующее →</span>{e(ps[i+1]["title"])}</a>' if i + 1 < len(ps) else '<span></span>'
             path = f'stihi/{p["id"]}/'
             source = p.get('source', '')
+            meta = date_ru(p['date']) + (f' · {e(p["rubric"])}' if p['rubric'] else '')
             page(f'{path}index.html', f'{p["title"]} — {AUTHOR}', f'''<section><div class="wrap reading">
 <p class="crumb"><a href="../../razdel/{b["id"]}/">{e(b["title"])}</a></p>
 <article class="poem big"><div class="tools"><button data-fs="-1" aria-label="Уменьшить шрифт">А−</button><button data-fs="1" aria-label="Увеличить шрифт">А+</button></div>
 <h1 class="h">{e(p["title"])}</h1>{verse(p["text"], path, source, archive_copy_author(p['text']))}
-{poem_credit(f'{date_ru(p["date"])} · {e(p["rubric"])}', source, p['date'][:4])}</article>
+{poem_credit(meta, source, p['date'][:4], p.get('certificate') or '')}</article>
 <div class="pager">{prev}{nxt}</div></div></section>''')
 
     # электронные книги
