@@ -36,6 +36,9 @@ class PagesCMS(unittest.TestCase):
             (src / 'songs/site-2027-01-12-181234.md').write_text(
                 '---\ntitle: Новая песня\ndate: 2027-01-12\nsection: Песни на мои стихи\n'
                 'recording: /Mom-s_poem_project/media/audio/primer.mp3\n---\n', encoding='utf-8')
+            (src / 'songs/site-2027-01-12-181235.md').write_text(
+                '---\ntitle: Новая декламация\ndate: 2027-01-12\nsection: Декламация\n'
+                'recording: /Mom-s_poem_project/media/audio/2027/01/primer.mp3\n---\n', encoding='utf-8')
             with patch.multiple(build, SRC=src, OUT=out, ROOT=root), contextlib.redirect_stdout(io.StringIO()):
                 build.main()
             self.assertEqual(poem_ids(src / 'poems'), ({new_id, old_id}, []))
@@ -60,6 +63,7 @@ class PagesCMS(unittest.TestCase):
             songs = (out / 'pesni/index.html').read_text(encoding='utf-8')
             self.assertIn('Новая песня', songs)
             self.assertIn('src="../media/audio/primer.mp3"', songs)
+            self.assertIn('src="../media/audio/2027/01/primer.mp3"', songs)
 
     def test_configuration_matches_archive(self):
         config = yaml.safe_load((build.ROOT / '.pages.yml').read_text(encoding='utf-8'))

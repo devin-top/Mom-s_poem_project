@@ -103,7 +103,8 @@ def song_html(p, r):
     media = ''
     if p.get('video'):
         media += f'<div class="video"><iframe src="{e(p["video"])}" title="{e(p["title"])}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
-    recording = re.fullmatch(r'/Mom-s_poem_project/(media/audio/[^/]+\.mp3)', p.get('recording') or '')
+    recording = re.fullmatch(r'/Mom-s_poem_project/(media/audio/(?:(?!\.{1,2}/)[^/]+/)*[^/]+\.mp3)',
+                             p.get('recording') or '')
     if recording or p.get('audio'):
         src = r + recording[1] if recording else (f'{r}media/audio/{p["id"]}.mp3' if p['local'] else p['audio'])
         media += f'<audio controls preload="none" src="{e(src)}"></audio>'
