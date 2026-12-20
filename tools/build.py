@@ -126,6 +126,15 @@ def load_songs():
     return sorted(songs, key=lambda p: p['date'], reverse=True)
 
 
+def search_index(poems, ebooks, songs):
+    """Записи поиска: u — адрес на сайте, t — название, x — текст, k — подпись для книг и записей."""
+    index = [dict(u=f'stihi/{p["id"]}/', t=p['title'], x=p['text']) for p in poems]
+    index += [dict(u=f'knigi/{b["slug"]}/{i + 1}/', t=p['title'], x=p['text'], k=f'книга «{b["title"]}»')
+              for b in ebooks for i, p in enumerate(b['poems'])]
+    index += [dict(u=f'pesni/#s{s["id"]}', t=s['title'], x=s['text'], k='песни и декламации') for s in songs]
+    return index
+
+
 def song_audio(p, r):
     recording = re.fullmatch(r'/Mom-s_poem_project/(media/audio/(?:(?!\.{1,2}/)[^/]+/)*[^/]+\.mp3)',
                              p.get('recording') or '')
@@ -573,12 +582,12 @@ def main():
 
     # поиск
     page('poisk/index.html', f'Поиск — {AUTHOR}', '''<section><div class="wrap narrow"><h1 class="h">Поиск</h1>
-<label class="search-label" for="q">Слово или строчка из стихотворения</label>
+<label class="search-label" for="q">Слово или строчка из стихотворения, книги или песни</label>
 <input id="q" class="q" type="search" autofocus>
 <p class="sub" id="qn" role="status" aria-live="polite"></p><button type="button" class="btn ghost" id="retry-search" hidden>Повторить</button>
 <ul class="rec list" id="res"></ul><button type="button" class="btn ghost" id="more" hidden></button></div></section>''')
     (OUT / 'assets' / 'search.json').write_text(json.dumps(
-        [dict(i=p['id'], t=p['title'], x=p['text']) for p in allp], ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        search_index(allp, ebooks, songs), ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (OUT / 'assets' / 'ids.json').write_text(json.dumps([p['id'] for p in allp]), encoding='utf-8')
     (OUT / '.nojekyll').write_text('')
     (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
