@@ -84,10 +84,11 @@ if __name__ == '__main__':
 
 class KeepTitles(unittest.TestCase):
     def test_existing_section_keeps_site_title_and_new_section_gets_remote_title(self):
-        old = [dict(id='1', title='Название из редактора', poems=['A'])]
+        old = [dict(id='1', title='Название из редактора', epigraph='Две\nстроки', poems=['A'])]
         index = [dict(id='1', title='Название на Стихи.ру', poems=['A']), dict(id='2', title='Новый сборник', poems=['B'])]
         keep_titles(index, old)
         self.assertEqual([b['title'] for b in index], ['Название из редактора', 'Новый сборник'])
+        self.assertEqual([b.get('epigraph') for b in index], ['Две\nстроки', None])
 
 
 class MoveSections(unittest.TestCase):

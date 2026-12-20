@@ -40,8 +40,12 @@ h2{font-size:42px;margin-bottom:28px}
 :root[data-theme="summer"] .hero,:root[data-theme="autumn"] .hero{background-image:linear-gradient(90deg,var(--hero-tint) 34%,transparent 56%),var(--hero-image)}
 }
 section{padding:64px 0}.alt{background:var(--alt)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
 .sec{display:flex;flex-direction:column;gap:6px;padding:22px 24px;background:var(--card);border:1px solid var(--line);border-left:5px solid #cdbf9f;border-radius:var(--r);min-height:150px;transition:.2s}
+.sec{position:relative}.sec .art{position:absolute;top:10px;right:10px;width:84px;height:84px;mix-blend-mode:multiply;pointer-events:none}.sec .k{padding-right:80px;min-height:66px;font-size:16px}
+.motto{margin:0 0 30px;padding-left:18px;border-left:3px solid var(--line);font-family:var(--head);font-style:italic;font-size:26px;line-height:1.35}
+.motto cite{display:block;margin-top:6px;font:normal 18px var(--body);color:var(--mute)}.motto cite a{text-decoration:underline;text-underline-offset:.15em}
+@media(prefers-reduced-motion:no-preference){.read .poem.big{animation:appear .45s ease-out}}@keyframes appear{from{opacity:0}}
 .sec:hover{transform:translateY(-2px);box-shadow:0 8px 24px #6b5a3320}
 .sec .k,p.k{font-size:18px;letter-spacing:.07em;text-transform:uppercase;color:var(--accent);margin:0}
 .sec .t{font-family:var(--head);font-weight:600;font-size:28px;line-height:1.18}
@@ -151,6 +155,7 @@ footer p{margin:0 0 14px}footer a{color:var(--accent);text-decoration:underline;
 :root[data-mode="dark"] .hero .btn.ghost{background:#fffaf0;color:var(--button);border-color:var(--button)}
 :root[data-mode="dark"] .bar a:not(.logo):hover{background:#fff1}
 :root[data-mode="dark"] mark{color:#352e25}
+:root[data-mode="dark"] .sec .art{mix-blend-mode:normal;opacity:.88;-webkit-mask:radial-gradient(closest-side,#000 58%,transparent 94%);mask:radial-gradient(closest-side,#000 58%,transparent 94%)}
 :root[data-mode="dark"] .poem-divider,:root[data-mode="dark"] .page-heading::after{mix-blend-mode:screen;filter:invert(1) hue-rotate(180deg);opacity:.8}
 :root[data-mode="dark"] .ebook img{box-shadow:none}
 }

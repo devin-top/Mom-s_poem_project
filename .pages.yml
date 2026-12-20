@@ -69,6 +69,7 @@ content:
     fields:
       - { name: id, label: Номер раздела, type: string, required: true, readonly: true }
       - { name: title, label: Название раздела, type: string, required: true }
+      - { name: epigraph, label: Эпиграф раздела, type: text, description: 'Две строки из стихотворения этого раздела, каждая с новой строки. Показываются под названием раздела. Можно оставить пустым.' }
       - { name: poems, label: Архивный порядок, type: string, list: true, readonly: true }
 
   - name: songs

@@ -33,5 +33,19 @@ class Indexes(unittest.TestCase):
         self.assertIn('data-root="/Mom-s_poem_project/"', doc)
 
 
+class Sections(unittest.TestCase):
+    def test_motto_links_to_the_poem_it_quotes(self):
+        b = dict(id='1', epigraph='Первая строка\nВторая строка',
+                 poems=[dict(id='a', title='Другое', text='Иное'), dict(id='b', title='Стих', text='Начало\nПервая строка\nВторая строка')])
+        self.assertEqual(build.motto(b), '<blockquote class="motto">Первая строка<br>Вторая строка'
+                                         '<cite><a href="../../stihi/b/">«Стих»</a></cite></blockquote>')
+        self.assertEqual(build.motto(dict(b, epigraph='Своя строка')), '<blockquote class="motto">Своя строка</blockquote>')
+        self.assertEqual(build.motto(dict(b, epigraph='')), '')
+
+    def test_card_has_art_only_when_the_file_exists(self):
+        self.assertIn('src="../assets/img/sections/4.webp"', build.section_art(dict(id='4'), '../'))
+        self.assertEqual(build.section_art(dict(id='нет'), '../'), '')
+
+
 if __name__ == '__main__':
     unittest.main()
