@@ -1,7 +1,7 @@
 :root{--bg:#f8f2e4;--card:#fffaf0;--ink:#352e25;--mute:#6f6555;--accent:#576d3f;--button:#99525d;--line:#e2d7bf;--alt:#f2ead6;--hero-bg:#f9f1dc;--hero-image:url(img/hero.jpg);--r:14px;--head:'Cormorant Garamond',Georgia,serif;--body:'Lora',Georgia,serif;--fs:1}
 :root[data-theme="winter"]{--bg:#f5f3ef;--card:#fffdfa;--accent:#405b70;--button:#9d3e35;--line:#d8dde1;--alt:#e9edf0;--hero-bg:#f6f4ee;--hero-image:url(img/hero-winter.jpg)}
-:root[data-theme="summer"]{--bg:#f9f3e3;--card:#fffbee;--accent:#405a7b;--button:#4e6d36;--line:#e3d8b9;--alt:#f2ecd7;--hero-bg:#faf0d3;--hero-image:url(img/hero-summer.jpg)}
-:root[data-theme="autumn"]{--bg:#faf0dd;--card:#fff8e9;--accent:#546238;--button:#a04b2b;--line:#e4d1b3;--alt:#f3e5cb;--hero-bg:#faedcf;--hero-image:url(img/hero-autumn.jpg)}
+:root[data-theme="summer"]{--bg:#f9f3e3;--card:#fffbee;--accent:#405a7b;--button:#4e6d36;--line:#e3d8b9;--alt:#f2ecd7;--hero-bg:#faf0d3;--hero-tint:rgba(250,240,211,.78);--hero-image:url(img/hero-summer.jpg)}
+:root[data-theme="autumn"]{--bg:#faf0dd;--card:#fff8e9;--accent:#546238;--button:#a04b2b;--line:#e4d1b3;--alt:#f3e5cb;--hero-bg:#faedcf;--hero-tint:rgba(250,237,207,.78);--hero-image:url(img/hero-autumn.jpg)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);background:var(--bg);font-family:var(--body);font-size:21px;line-height:1.65}
 a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--button);outline-offset:3px}
@@ -23,7 +23,7 @@ h2{font-size:42px;margin-bottom:28px}
 .btn.ghost{background:var(--card);color:var(--button)}.btn:hover{filter:brightness(.94)}
 .hero{background:var(--hero-bg) var(--hero-image) right center/cover no-repeat}.hero .in{padding:56px 0 104px;max-width:600px}
 @media(min-width:821px){
-:root:is([data-theme="summer"],[data-theme="autumn"]) .hero{background-image:linear-gradient(90deg,color-mix(in srgb,var(--hero-bg) 78%,transparent) 34%,transparent 56%),var(--hero-image)}
+:root[data-theme="summer"] .hero,:root[data-theme="autumn"] .hero{background-image:linear-gradient(90deg,var(--hero-tint) 34%,transparent 56%),var(--hero-image)}
 }
 section{padding:64px 0}.alt{background:var(--alt)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
