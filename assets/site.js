@@ -337,10 +337,10 @@
     var res = document.getElementById('res'), qn = document.getElementById('qn'), items = null;
     var more = document.getElementById('more'), retry = document.getElementById('retry-search');
     var loading = false;
-    var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е'); };
+    var norm = function (s) { return s.toLowerCase().replace(/ё/g, 'е').replace(/\u00a0/g, ' ').replace(/[–—]/g, '-'); };
     var esc = function (s) { return s.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
     var run = function () {
-      var s = norm(q.value.trim());
+      var s = norm(q.value.trim()).replace(/ +- +/g, ' - ');
       res.innerHTML = ''; qn.textContent = '';
       more.hidden = true; more.onclick = null;
       if (!items || s.length < 2) return;
