@@ -482,7 +482,7 @@ def main():
 <a class="btn" href="stihi/">Читать стихи</a><a class="btn ghost" href="knigi/">Книги</a><a class="btn ghost" href="pesni/">Слушать песни</a><a class="btn ghost" href="video/">Смотреть видео</a><a class="btn ghost" href="stihi/{day["id"]}/" data-random>Случайное стихотворение</a>
 <div role="status"><p id="random-fallback" hidden>Не удалось выбрать случайное стихотворение. <a class="more" href="#daily">К стихотворению дня</a></p></div></div></div></div>
 <section id="resume" hidden><div class="wrap"><h2>Продолжить чтение</h2><ul class="rec list"></ul>
-<p><button type="button" class="forget">Забыть, что я читал на этом устройстве</button></p></div></section>
+<p><button type="button" class="forget">Сбросить список прочтений на этом устройстве</button></p></div></section>
 <section><div class="wrap"><h2>Разделы</h2>{cards(books, '')}</div></section>
 <section class="alt"><div class="wrap two"><div><h2>Стихотворение дня</h2>
 <article class="poem" id="daily"><h3>{e(day["title"])}</h3>{verse(day["text"], f'stihi/{day["id"]}/', day['source'], day['author'])}<a class="more" href="stihi/{day["id"]}/">Открыть страницу</a></article></div>
