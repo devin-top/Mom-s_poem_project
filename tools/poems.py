@@ -1,19 +1,34 @@
 """Чтение произведений из content/poems: общая часть сборщика и генератора сайта."""
 import json, pathlib, sys
 
+import yaml
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POEMS = ROOT / 'content' / 'poems'
 
 
 def read_poem(f):
-    _, head, body = f.read_text(encoding='utf-8').split('---\n', 2)
-    p = {k: json.loads(v) for k, v in (l.split(': ', 1) for l in head.strip().split('\n'))}
+    start, content = f.read_text(encoding='utf-8-sig').split('---\n', 1)
+    head, boundary, body = content.partition('\n---\n')
+    if start or not boundary:
+        raise ValueError('неверные границы заголовка')
+    try:
+        p = {k: json.loads(v) for k, v in (l.split(': ', 1) for l in head.strip().split('\n'))}
+    except ValueError as legacy_error:
+        try:
+            p = yaml.load(head, Loader=yaml.BaseLoader)
+        except yaml.YAMLError as error:
+            raise ValueError(f'неверный YAML: {error}') from error
+        if not isinstance(p, dict) or not isinstance(p.get('title'), str):
+            raise ValueError('в заголовке YAML отсутствует название') from legacy_error
+    if f.stem.startswith('site-'):
+        p.setdefault('id', f.stem)
     p['text'] = body.strip('\n')
     return p
 
 
 def read_poems(folder=POEMS, validate=None):
-    """Возвращает {id: произведение}; id берётся из заголовка файла, а не из его имени."""
+    """Возвращает {id: произведение}; у новых записей редактора id берётся из имени файла."""
     poems = {}
     for f in sorted(folder.glob('*.md')):
         try:
