@@ -72,6 +72,68 @@
     });
   });
 
+  // вечерний режим
+  document.querySelectorAll('[data-toggle="mode"]').forEach(function (b) {
+    function label() {
+      var dark = doc.dataset.mode === 'dark';
+      b.textContent = dark ? 'День' : 'Вечер';
+      b.setAttribute('aria-label', dark ? 'Дневной режим: светлый фон' : 'Вечерний режим: тёмный фон');
+    }
+    label();
+    b.hidden = false;
+    b.addEventListener('click', function () {
+      doc.dataset.mode = doc.dataset.mode === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('site-mode', doc.dataset.mode); } catch (err) {}
+      label();
+    });
+  });
+
+  // только текст: без меню и подвала
+  document.querySelectorAll('[data-toggle="focus"]').forEach(function (b) {
+    function label() {
+      b.textContent = 'focus' in doc.dataset ? 'Показать всё' : 'Только текст';
+    }
+    label();
+    b.hidden = false;
+    b.addEventListener('click', function () {
+      var on = !('focus' in doc.dataset);
+      if (on) doc.dataset.focus = ''; else delete doc.dataset.focus;
+      try {
+        if (on) sessionStorage.setItem('site-focus', '1'); else sessionStorage.removeItem('site-focus');
+      } catch (err) {}
+      label();
+    });
+  });
+
+  // листание стихотворений стрелками и свайпом
+  var pager = document.querySelector('.read .pager');
+  if (pager) {
+    var turn = function (next) {
+      var a = pager.querySelector(next ? 'a.pn.r' : 'a.pn:not(.r)');
+      if (a) location.href = a.href;
+    };
+    document.addEventListener('keydown', function (ev) {
+      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || String(getSelection())) return;
+      if (ev.target instanceof Element && ev.target.closest('input, textarea, select, audio, video, [contenteditable]')) return;
+      if (ev.key === 'ArrowRight') turn(true);
+      else if (ev.key === 'ArrowLeft') turn(false);
+    });
+    var start = null;
+    document.addEventListener('touchstart', function (ev) {
+      var t = ev.touches[0];
+      var edge = t.clientX < 30 || t.clientX > innerWidth - 30;
+      start = ev.touches.length === 1 && !edge ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    document.addEventListener('touchend', function (ev) {
+      if (!start) return;
+      var t = ev.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+      start = null;
+      var selection = window.getSelection();
+      if (selection && !selection.isCollapsed) return;
+      if (Math.abs(dx) > 90 && Math.abs(dx) > 3 * Math.abs(dy)) turn(dx < 0);
+    }, { passive: true });
+  }
+
   // поделиться стихотворением
   document.querySelectorAll('[data-share]').forEach(function (b) {
     var poem = document.querySelector('.verse[data-copy-url]');
