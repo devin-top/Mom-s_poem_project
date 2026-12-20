@@ -36,6 +36,8 @@ h2{font-size:42px;margin-bottom:28px}
 .epi{font-family:var(--head);font-style:italic;font-size:30px;line-height:1.4;margin:0 0 32px}
 .btn{display:inline-block;padding:16px 30px;border-radius:var(--r);background:var(--button);color:#fff;font-size:21px;margin:0 12px 12px 0;border:1px solid var(--button)}
 .btn.ghost{background:var(--card);color:var(--button)}.btn:hover{filter:brightness(.94)}
+/* главная кнопка: мягкая заливка в тон сезона вместо плотной */
+@supports (background:color-mix(in srgb,red 10%,white)){:root:not([data-mode="dark"]) .btn:not(.ghost),.hero .btn:not(.ghost){background:color-mix(in srgb,var(--button) 18%,#fffaf0);color:var(--button)}}
 .hero{background:var(--hero-bg) var(--hero-image) right center/cover no-repeat}.hero .in{padding:56px 0 104px;max-width:600px}
 #random-fallback{display:inline-block;margin:0;padding:8px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
 @media(min-width:821px){
