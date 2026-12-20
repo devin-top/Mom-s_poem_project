@@ -66,11 +66,12 @@ class PagesCMS(unittest.TestCase):
             self.assertIn(f'href="{cms}collection/poems/entry/content/poems/'
                           '%D0%A1%D1%82%D0%B8%D1%85%D0%B8%20%231.md" target="_blank" rel="nofollow noopener"', archive)
             self.assertIn(f'href="{cms}collection/poems/entry/content/poems/{new_id}.md"', rendered)
-            self.assertRegex(archive, r'<p class="meta editable-meta">[^<]+ <span class="cms-action">.*?>изменить</a></span></p>')
+            self.assertEqual(archive.count(cms), 1)
+            self.assertNotIn('изменить', archive)
             catalog = (out / 'stihi/index.html').read_text(encoding='utf-8')
-            self.assertIn(f'href="{cms}collection/poems/new"', catalog)
+            self.assertIn(f'href="{cms}collection/poems"', catalog)
             book = (out / 'knigi/book/1/index.html').read_text(encoding='utf-8')
-            self.assertNotIn(cms, book)
+            self.assertIn(f'href="{cms}" target="_blank" rel="nofollow noopener">Редактор сайта</a>', book)
             videos = (out / 'video/index.html').read_text(encoding='utf-8')
             self.assertIn(f'href="{cms}file/videos"', videos)
             search = json.loads((out / 'assets/search-index.json').read_text(encoding='utf-8'))
@@ -86,8 +87,8 @@ class PagesCMS(unittest.TestCase):
             self.assertIn('Новая песня', songs)
             self.assertIn('src="../media/audio/primer.mp3"', songs)
             self.assertIn('src="../media/audio/2027/01/primer.mp3"', songs)
-            self.assertIn(f'href="{cms}collection/songs/entry/content/songs/site-2027-01-12-181234.md"', songs)
-            self.assertRegex(songs, r'<p class="meta editable-meta">12 января 2027 <span class="cms-action">.*?>изменить</a></span></p>')
+            self.assertIn(f'href="{cms}collection/songs"', songs)
+            self.assertIn('<p class="meta">12 января 2027</p>', songs)
 
     def test_configuration_matches_archive(self):
         config = yaml.safe_load((build.ROOT / '.pages.yml').read_text(encoding='utf-8'))

@@ -56,7 +56,7 @@ section{padding:64px 0}.alt{background:var(--alt)}
 .two{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:start}
 .poem{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:40px 46px}
 .poem h3{font-size:34px;margin-bottom:18px}
-.verse{margin:0 0 24px;font-size:calc(23px*var(--fs));line-height:1.65;overflow-wrap:break-word;text-align:left}.st{margin:0 0 1.1em}.l{display:block}
+.verse{margin:0 0 24px;font-size:calc(23px*var(--fs));line-height:1.65;overflow-wrap:break-word;text-align:left}.st{margin:0 0 1.1em}.l{display:block}.st.yr{margin-top:1.4em;font-size:.78em;color:var(--mute)}
 .poem.big{padding:28px 56px 36px}.poem.big h1{margin-bottom:26px}
 .tools{display:flex;justify-content:flex-end;gap:8px;margin:0 -28px 18px 0}
 .tools button{min-width:52px;height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font:500 20px var(--body);color:var(--ink);cursor:pointer}
@@ -65,11 +65,7 @@ section{padding:64px 0}.alt{background:var(--alt)}
 .publication{color:var(--mute);font-size:15px;line-height:1.5;margin-top:14px;opacity:.8}
 .publication p{margin:0}
 .publication a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
-.cms-action{user-select:none}
 .share{margin:22px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:var(--mute);font-size:18px;overflow-wrap:anywhere}.share .btn{margin:0}
-p.cms-action{margin:8px 0 12px;color:var(--mute);font-size:18px}
-.meta .cms-action{white-space:nowrap}
-.cms-action a:hover{text-decoration:underline;text-underline-offset:.15em}
 .more{color:var(--accent);border-bottom:1px solid currentColor;font-size:21px}
 .crumb{margin:0 0 18px;font-size:20px}.crumb a{color:var(--accent)}.crumb a:before{content:"← "}
 ul{list-style:none;margin:0;padding:0}
@@ -131,7 +127,7 @@ button.btn{cursor:pointer;font-family:var(--body)}
 }
 @media screen and (max-width:480px){
 .page-heading{grid-template-columns:minmax(0,1fr) clamp(60px,23vw,105px);gap:8px 12px}
-.editable-meta,p.cms-action{font-size:15px}
+
 }
 .st{break-inside:avoid}
 .listen{margin:0 0 26px;padding:0 20px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
@@ -146,7 +142,7 @@ button.btn{cursor:pointer;font-family:var(--body)}
 .forget{padding:10px 0;border:0;background:none;color:var(--mute);font:17px var(--body);text-decoration:underline;text-underline-offset:.15em;cursor:pointer}
 .next{margin-top:40px}.next h2{font-size:32px;margin-bottom:8px}
 #favs button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font:18px var(--body);cursor:pointer}
-footer p{margin:0 0 14px}footer a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
+footer p{margin:0 0 14px}footer .cms{margin:0;font-size:15px}footer .cms a{color:var(--mute);text-decoration:none}footer .cms a:hover{text-decoration:underline}footer a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
 @media screen{
 :root[data-focus] .read header.top,:root[data-focus] .read footer,:root[data-focus] .read .crumb,:root[data-focus] .read .publication,:root[data-focus] .read .share,:root[data-focus] .read .review,:root[data-focus] .read .listen,:root[data-focus] .read .next{display:none}
 :root[data-mode="dark"]{--bg:#221d18;--card:#2b251e;--ink:#ece3d2;--mute:#b5a892;--accent:#b9cb9c;--line:#4a4033;--alt:#272119;color-scheme:dark}
@@ -164,7 +160,7 @@ footer p{margin:0 0 14px}footer a{color:var(--accent);text-decoration:underline;
 }
 @media print{
 body{background:#fff;color:#000;font-size:12pt}
-header.top,footer,.up,.tools,.crumb,.pager,.cms-action,.share,.listen,.review,.next{display:none}
+header.top,footer,.up,.tools,.crumb,.pager,.share,.listen,.review,.next{display:none}
 section{padding:0}.wrap{max-width:none;padding:0}
 .poem{border:0;padding:0;background:none}
 h1.h{font-size:22pt}.verse{font-size:13pt;line-height:1.5}
