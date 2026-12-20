@@ -135,7 +135,7 @@ button.btn{cursor:pointer;font-family:var(--body)}
 #favs button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);font:18px var(--body);cursor:pointer}
 footer p{margin:0 0 14px}footer a{color:var(--accent);text-decoration:underline;text-underline-offset:.15em}
 @media screen{
-:root[data-focus] .read header.top,:root[data-focus] .read footer,:root[data-focus] .read .crumb,:root[data-focus] .read .publication,:root[data-focus] .read .share,:root[data-focus] .read .review,:root[data-focus] .read .next{display:none}
+:root[data-focus] .read header.top,:root[data-focus] .read footer,:root[data-focus] .read .crumb,:root[data-focus] .read .publication,:root[data-focus] .read .share,:root[data-focus] .read .review,:root[data-focus] .read .listen,:root[data-focus] .read .next{display:none}
 :root[data-mode="dark"]{--bg:#221d18;--card:#2b251e;--ink:#ece3d2;--mute:#b5a892;--accent:#b9cb9c;--line:#4a4033;--alt:#272119;color-scheme:dark}
 :root[data-mode="dark"][data-theme="winter"]{--accent:#a9c5da}
 :root[data-mode="dark"][data-theme="summer"]{--accent:#abc3e3}
