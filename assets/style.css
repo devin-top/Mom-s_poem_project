@@ -58,7 +58,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mute);fo
 .btn{display:block;text-align:center;margin-right:0}.poem{padding:24px 18px}.poem.big{padding:20px 18px}.poem.big h1{padding-right:0;margin-top:60px}
 .tools{top:16px;right:16px}.pager{grid-template-columns:1fr}.pn.r{text-align:left}h2{font-size:36px}.epi{font-size:26px}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding-block:8px;font-size:clamp(16px,4.8vw,20px)}
-.logo{display:flex;align-items:center;min-height:44px;font-size:clamp(22px,6.8vw,27px)}
+.bar .logo{display:flex;align-items:center;min-height:44px;font-size:clamp(19px,6.8vw,27px);white-space:normal}
 .nav-links{grid-column:1/-1;justify-content:space-between;gap:0}
 .bar a:not(.logo){display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:6px 4px}}
 hr{border:0;border-top:1px solid var(--line);margin:30px 0}
