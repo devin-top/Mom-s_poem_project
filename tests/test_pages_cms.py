@@ -73,11 +73,15 @@ class PagesCMS(unittest.TestCase):
             self.assertNotIn(cms, book)
             videos = (out / 'video/index.html').read_text(encoding='utf-8')
             self.assertIn(f'href="{cms}file/videos"', videos)
-            search = json.loads((out / 'assets/search.json').read_text(encoding='utf-8'))
-            self.assertEqual(search, [
-                dict(i=new_id, t='Снег и тепло', x=text),
-                dict(i=old_id, t='Стихи: исправлено', x='Текст после правки'),
+            search = json.loads((out / 'assets/search-index.json').read_text(encoding='utf-8'))
+            self.assertEqual(search[:2], [
+                dict(u=f'stihi/{new_id}/', t='Снег и тепло', x=text),
+                dict(u=f'stihi/{old_id}/', t='Стихи: исправлено', x='Текст после правки'),
             ])
+            self.assertEqual({k: search[2][k] for k in 'uk'}, dict(u='knigi/book/1/', k='книга «Книга»'))
+            song = next(s for s in search if s['t'] == 'Новая песня')
+            self.assertEqual(song['k'], 'песни и декламации')
+            self.assertIn(f'id="{song["u"].removeprefix("pesni/#")}"', (out / 'pesni/index.html').read_text(encoding='utf-8'))
             songs = (out / 'pesni/index.html').read_text(encoding='utf-8')
             self.assertIn('Новая песня', songs)
             self.assertIn('src="../media/audio/primer.mp3"', songs)

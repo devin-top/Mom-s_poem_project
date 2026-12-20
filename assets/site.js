@@ -351,13 +351,18 @@
         var snip = '';
         if (ix >= 0) {
           var a = p.x.lastIndexOf('\n', ix) + 1, z = p.x.indexOf('\n', ix + s.length);
-          var line = p.x.slice(a, z < 0 ? undefined : z), k = ix - a;
-          snip = esc(line.slice(0, k)) + '<mark>' + esc(line.slice(k, k + s.length)) + '</mark>' + esc(line.slice(k + s.length));
+          if (z < 0) z = p.x.length;
+          // у прозы строка — целый абзац: оставляем около 150 знаков вокруг найденного, по границам слов
+          var from = a, to = z, cut;
+          if (ix - a > 60 && (cut = p.x.indexOf(' ', ix - 60)) >= 0 && cut < ix) from = cut + 1;
+          if (z - ix - s.length > 90 && (cut = p.x.lastIndexOf(' ', ix + s.length + 90)) > ix + s.length) to = cut;
+          snip = (from > a ? '…' : '') + esc(p.x.slice(from, ix)) + '<mark>' + esc(p.x.slice(ix, ix + s.length)) + '</mark>' + esc(p.x.slice(ix + s.length, to)) + (to < z ? '…' : '');
         }
-        found.push({ w: it >= 0 ? 0 : 1, h: '<li><a href="' + root + 'stihi/' + p.i + '/">' + esc(p.t) + (snip ? '<small>' + snip + '</small>' : '') + '</a></li>' });
+        found.push({ w: (it >= 0 ? 0 : 3) + (p.u.indexOf('stihi/') === 0 ? 0 : p.u.indexOf('knigi/') === 0 ? 1 : 2), h: '<li><a href="' + root + p.u + '">' + esc(p.t) + (p.k ? ' <em>' + esc(p.k) + '</em>' : '') + (snip ? '<small>' + snip + '</small>' : '') + '</a></li>' });
       });
       found.sort(function (a, b) { return a.w - b.w; });
-      qn.textContent = found.length ? 'Найдено: ' + found.length : 'Ничего не найдено';
+      if (found.length) qn.textContent = 'Найдено: ' + found.length;
+      else qn.innerHTML = 'Ничего не найдено. Попробуйте другое слово или откройте <a href="' + root + 'stihi/alfavit/">указатель по алфавиту</a>.';
       var shown = 0;
       var show = function () {
         res.insertAdjacentHTML('beforeend', found.slice(shown, shown + 50).map(function (f) { return f.h; }).join(''));
@@ -373,7 +378,7 @@
       loading = true;
       retry.hidden = true;
       qn.textContent = 'Загружаем поиск…';
-      fetch(root + 'assets/search.json', reloading ? { cache: 'reload' } : undefined).then(readJson).then(function (data) {
+      fetch(root + 'assets/search-index.json', reloading ? { cache: 'reload' } : undefined).then(readJson).then(function (data) {
         data.forEach(function (p) { p.nt = norm(p.t); p.nx = norm(p.x); });
         items = data;
         loading = false;
