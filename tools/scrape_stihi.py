@@ -108,8 +108,9 @@ def move_sections(index, old_index, folder):
             continue
         text = f.read_text(encoding='utf-8-sig')
         end = text.index('\n---\n', 4)
-        line = f'book: {json.dumps(moves[pid])}'
-        head, found = re.subn(r'(?m)^book:.*$', line, text[:end], count=1)
+        pad = re.match(r'---\n(?:[ \t]*\n)*([ \t]*)', text).group(1)
+        line = f'{pad}book: {json.dumps(moves[pid])}'
+        head, found = re.subn(rf'(?m)^{pad}book:.*$', line, text[:end], count=1)
         f.write_text(head + ('' if found else '\n' + line) + text[end:], encoding='utf-8')
         moved.append(pid)
     return moved
