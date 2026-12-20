@@ -138,7 +138,7 @@
   document.querySelectorAll('[data-share]').forEach(function (b) {
     var poem = document.querySelector('.verse[data-copy-url]');
     if (!poem) return;
-    var url = poem.dataset.copyUrl, status = b.nextElementSibling;
+    var url = poem.dataset.copyUrl, status = b.parentNode.querySelector("[role=status]");
     var say = function (text) { status.textContent = text; };
     b.parentElement.hidden = false;
     b.addEventListener('click', function () {
@@ -164,7 +164,7 @@
   document.querySelectorAll('[data-fav]').forEach(function (b) {
     var poem = document.querySelector('.verse[data-path]');
     if (!poem) return;
-    var path = poem.dataset.path, status = b.nextElementSibling;
+    var path = poem.dataset.path, status = b.parentNode.querySelector("[role=status]");
     var has = function () { return favs().some(function (f) { return f.path === path; }); };
     function label() {
       var on = has();
