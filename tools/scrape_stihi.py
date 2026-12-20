@@ -90,6 +90,13 @@ def keep_local(index, old_index, have):
             placed.add(i)
 
 
+def keep_titles(index, old_index):
+    """Оставляет разделам прежние названия: их можно менять в редакторе сайта. Название со Стихи.ру получает только новый раздел."""
+    titles = {b['id']: b['title'] for b in old_index}
+    for b in index:
+        b['title'] = titles.get(b['id'], b['title'])
+
+
 def move_sections(index, old_index, folder):
     """Записывает новый раздел в файлы произведений, которые автор перенёс на Стихи.ру в другой сборник.
 
@@ -156,6 +163,7 @@ def main():
         for pid in move_sections(index, old_index, OUT / 'poems'):
             print('перенесено в другой раздел:', pid, flush=True)
         keep_local(index, old_index, have)
+        keep_titles(index, old_index)
     (OUT / 'books.json').write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding='utf-8')
     if about:
         (OUT / 'about.txt').write_text(clean(about.group(1)).strip() + '\n', encoding='utf-8')
