@@ -52,6 +52,13 @@ class Around(unittest.TestCase):
         self.assertNotIn('addrec', build.actions(''))
         self.assertIn('data-fav', build.actions(''))
 
+    def test_listen_block_is_collapsed_under_a_one_line_summary(self):
+        rec = {'id': '7', 'title': 'Песня', 'audio': 'https://example.org/a.mp3', 'local': False}
+        self.assertEqual(build.listen([], '../'), '')
+        self.assertIn('<details class="listen"><summary>Слушать: 1 запись</summary>', build.listen([rec], '../'))
+        self.assertIn('<summary>Слушать: 2 записи</summary>', build.listen([rec, rec], '../'))
+        self.assertIn('<summary>Слушать: 5 записей</summary>', build.listen([rec] * 5, '../'))
+
 
 if __name__ == '__main__':
     unittest.main()

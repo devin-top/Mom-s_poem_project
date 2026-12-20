@@ -195,7 +195,9 @@ def listen(records, r):
     for s in records:
         media = song_audio(s, r) or f'<a class="more" href="{r}pesni/#s{s["id"]}">Смотреть видео</a>'
         items += f'<div><p>{e(s["title"])}</p>{media}</div>'
-    return f'<div class="listen"><p class="k">Слушать</p>{items}</div>' if items else ''
+    n = len(records)
+    word = 'запись' if n % 10 == 1 and n % 100 != 11 else 'записи' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'записей'
+    return f'<details class="listen"><summary>Слушать: {n} {word}</summary>{items}</details>' if items else ''
 
 
 def read_next(ps, i):
@@ -355,6 +357,7 @@ def page(path, title, body, cls='', desc=SITE_DESCRIPTION, image='', anywhere=Fa
 <body class="{cls}" data-root="{r}">
 <header class="top"><nav class="wrap bar"><a class="logo" href="{r}">{AUTHOR}</a><a href="{r}o-sebe/">Об авторе</a><div class="nav-links">{nav}</div></nav></header>
 <main>{body}</main>
+<button type="button" class="up" hidden>↑ Наверх</button>
 <footer><div class="wrap"><p><a href="{r}izbrannoe/">Избранное</a></p><p class="theme-picker" hidden><label for="theme">Оформление:</label>
 <select id="theme"><option value="auto">по времени года</option>{themes}</select><button type="button" data-toggle="mode" hidden></button></p>
 © {FULL_AUTHOR}. Все права на произведения принадлежат автору.</div></footer>
